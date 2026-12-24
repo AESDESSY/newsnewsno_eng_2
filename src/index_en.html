@@ -8,125 +8,111 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <style>
-  /* ===== one unwrapped body across the page; news = flesh, dream book = blue-violet normal map ===== */
+  /* ===== black void, drifting UV fragments of different bodies, hairline windows ===== */
   :root{
-    --bg:#0c090f; --white:#f4f2ff; --gold:#ffe27a; --cyan:#7ff6ff; --nrm:#8080ff;
-    --skin:#ffeae0; --skin2:#ffbcaa;
+    --bg:#000; --white:#eafcff; --gold:#ffd84a; --cyan:#35e6ff; --dim:#7f8fbf;
     --mono:'IBM Plex Mono','Space Mono',ui-monospace,'DejaVu Sans Mono',monospace;
     --fs:18px; /* one size for news and prophecy */
-    --hh:420px;
+    --hh:360px;
   }
   *{box-sizing:border-box; margin:0; padding:0}
   html,body{height:100%}
   body{background:var(--bg); color:var(--white); overflow:hidden; font-family:var(--mono);
        -webkit-font-smoothing:antialiased; cursor:default}
-  #stage{position:fixed; inset:0; overflow:hidden;
-    background:radial-gradient(100% 80% at 50% 20%, #34222a 0%, #170f17 55%, var(--bg) 100%)}
-  /* warm haze + the body sheet, both moving like slow fabric */
-  #uvsheet{position:absolute; inset:0; z-index:0; pointer-events:none; overflow:hidden}
-  #uvsheet picture{position:absolute; inset:0; visibility:hidden}
-  #uvsheet img{width:100%; height:100%}
-  #uvsheet canvas{position:absolute; inset:0; width:100%; height:100%}
-  #haze{image-rendering:auto}
-  #flesh{opacity:.34}
+  #stage{position:fixed; inset:0; overflow:hidden; background:var(--bg)}
+  #parts{position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none}
   #fx{position:absolute; inset:0; z-index:1}
   .vignette{position:fixed; inset:0; z-index:40; pointer-events:none;
-    background:radial-gradient(130% 120% at 50% 45%, transparent 58%, rgba(0,0,0,.55) 100%)}
+    background:radial-gradient(130% 120% at 50% 45%, transparent 60%, rgba(0,0,0,.6) 100%)}
   .scan{position:fixed; inset:0; z-index:41; pointer-events:none; opacity:.09;
     background:repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 1px, transparent 1px 3px)}
 
-  /* ---- the head: high up, softly floating (placed by JS) ---- */
-  #oracle{position:absolute; left:50%; top:30%; width:0; z-index:20; pointer-events:none}
+  /* ---- the head: one more fragment, high in the middle, muted and floating ---- */
+  #oracle{position:absolute; left:50%; top:30%; width:0; z-index:20; pointer-events:none;
+    filter:saturate(.5) brightness(.72) contrast(1.05)}
   #sigil{display:none}
   #head{position:absolute; left:0; top:0; width:var(--hh); height:var(--hh);
     margin:calc(var(--hh) / -2) 0 0 calc(var(--hh) / -2); will-change:transform;
-    -webkit-mask-image:radial-gradient(50% 59% at 50% 40%, #000 68%, transparent 100%);
-    mask-image:radial-gradient(50% 59% at 50% 40%, #000 68%, transparent 100%)}
+    -webkit-mask-image:radial-gradient(38% 48% at 50% 40%, #000 80%, transparent 100%);
+    mask-image:radial-gradient(38% 48% at 50% 40%, #000 80%, transparent 100%)}
   #ring{position:absolute; left:-20px; width:40px; top:calc(var(--hh) * .42); text-align:center;
-    font-size:20px; line-height:22px; color:var(--cyan); text-shadow:0 0 12px var(--nrm)}
+    font-size:18px; line-height:22px; color:var(--cyan); text-shadow:0 0 8px rgba(53,230,255,.6)}
 
-  /* ---- one thread: circled word in the news -> prophecy ---- */
-  #cable{position:absolute; inset:0; width:100%; height:100%; z-index:33; pointer-events:none; opacity:0}
-  #cable.on{opacity:1}
-  #cable path{fill:none; stroke:var(--gold); stroke-linejoin:round}
-  #cable .glow{stroke-width:8; opacity:.25; filter:url(#cbblur)}
-  #cable .line{stroke-width:2}
+  /* ---- one thread: circled word in the news -> prophecy (.cable so a fading copy keeps the look) ---- */
+  .cable{position:absolute; inset:0; width:100%; height:100%; z-index:33; pointer-events:none; opacity:0}
+  .cable.on{opacity:1}
+  .cable path{fill:none; stroke:var(--gold); stroke-linejoin:round}
+  .cable .glow{stroke-width:8; opacity:.2; filter:url(#cbblur)}
+  .cable .line{stroke-width:1.6}
   /* a fat dashed stroke reads as cross stitches of a UV seam */
-  #cable .flow{stroke-width:8; stroke-dasharray:1.5 12.5; opacity:0; transition:opacity .4s; animation:cflow 1.4s linear infinite}
-  #cable .glow, #cable .line, #cb-ring{stroke-dasharray:1 1; stroke-dashoffset:1}
-  #cb-ring{stroke-width:2.5; filter:drop-shadow(0 0 4px rgba(255,226,122,.8))}
-  #cable.ringed #cb-ring{stroke-dashoffset:0; transition:stroke-dashoffset .6s ease-in-out}
-  #cable.linked .glow, #cable.linked .line{stroke-dashoffset:0; transition:stroke-dashoffset .55s ease-in-out}
-  #cable.linked .flow{opacity:.7; transition-delay:.5s}
-  #cable circle, #cable rect{opacity:0; transition:opacity .25s .5s}
-  #cable.linked circle, #cable.linked rect{opacity:1}
-  #cable .nd-o{fill:#000; stroke:var(--gold); stroke-width:2}
-  #cable .nd-i{fill:var(--gold); shape-rendering:crispEdges}
+  .cable .flow{stroke-width:8; stroke-dasharray:1.5 12.5; opacity:0; transition:opacity .4s; animation:cflow 1.4s linear infinite}
+  .cable .glow, .cable .line, .cable .oval{stroke-dasharray:1 1; stroke-dashoffset:1}
+  .cable .oval{stroke-width:2.2; filter:drop-shadow(0 0 4px rgba(255,216,74,.7))}
+  .cable.ringed .oval{stroke-dashoffset:0; transition:stroke-dashoffset .6s ease-in-out}
+  .cable.linked .glow, .cable.linked .line{stroke-dashoffset:0; transition:stroke-dashoffset .55s ease-in-out}
+  .cable.linked .flow{opacity:.65; transition-delay:.5s}
+  .cable circle, .cable rect{opacity:0; transition:opacity .25s .5s}
+  .cable.linked circle, .cable.linked rect{opacity:1}
+  .cable .nd-o{fill:#000; stroke:var(--gold); stroke-width:1.6}
+  .cable .nd-i{fill:var(--gold); shape-rendering:crispEdges}
   @keyframes cflow{to{stroke-dashoffset:-14}}
 
-  #cable{transition:opacity .9s ease}
-  #cable.on{transition:none}
+  /* ---- two quiet windows: a hairline and a dark sheet ---- */
+  .node{position:absolute; left:0; top:0; background:rgba(0,0,0,.84); border:1px solid}
+  .node .box{font-size:var(--fs); line-height:1.58}
 
-  /* ---- two soft organic islands, painted on canvas behind the text ---- */
-  .node{position:absolute; left:0; top:0}
-  .isle{position:absolute; left:-48px; top:-48px; width:calc(100% + 96px); height:calc(100% + 96px); pointer-events:none; z-index:0; will-change:transform}
-  .node .box{position:relative; z-index:1; font-size:var(--fs); line-height:1.58}
-
-  /* news = flesh; appears at once, only leaves with a fade */
-  #news{width:min(450px,31vw); z-index:25; opacity:0; visibility:hidden; transition:opacity .9s ease, visibility 0s .9s}
-  #news.on{opacity:1; visibility:visible; transition:none}
-  #news .nh{position:relative; z-index:1; padding:20px 28px 0; font-size:12px; letter-spacing:.06em; color:var(--skin2);
-    text-shadow:0 1px 2px #1c0303, 0 0 6px #1c0303}
-  #news .nh span:first-of-type, #news .rubric{display:none}
-  #news .box{padding:10px 28px 26px; color:var(--skin); text-shadow:0 1px 2px #1c0303, 0 0 9px rgba(30,0,0,.9)}
-  #news .ntitle{position:relative; font-weight:600; color:#fffaf7; margin-bottom:.65em; max-height:6.4em; overflow:hidden}
-  #news .ntext{position:relative; max-height:11.1em; overflow:hidden}
+  /* news: the faintest flesh tone. Always arrives from opacity 0 */
+  .n-news{width:min(450px,31vw); z-index:25; opacity:0; visibility:hidden; border-color:rgba(214,168,154,.3)}
+  .n-news.on{opacity:1; visibility:visible; transition:opacity 2.2s ease var(--in-delay,0s), visibility 0s var(--in-delay,0s)}
+  .n-news .nh{padding:18px 26px 0; font-size:12px; letter-spacing:.08em; color:#bd9a92}
+  .n-news .nh span:first-of-type, .n-news .rubric{display:none}
+  .n-news .box{padding:10px 26px 22px; color:#d9dde8}
+  .n-news .ntitle{position:relative; font-weight:600; color:#fff; margin-bottom:.65em; max-height:6.4em; overflow:hidden}
+  .n-news .ntext{position:relative; max-height:11.1em; overflow:hidden}
   .hit.main{display:inline-block; line-height:1.35; padding:0 7px; font-weight:600; transition:color .5s, text-shadow .5s}
-  .hit.main.lit{color:var(--gold); text-shadow:0 0 12px rgba(255,226,122,.75), 0 1px 2px #000}
+  .hit.main.lit{color:var(--gold); text-shadow:0 0 10px rgba(255,216,74,.65)}
 
-  /* dream book = blue-violet glow; the whole island fades in as one piece */
-  #prophecy{width:min(470px,32vw); z-index:30; opacity:1; transition:opacity 1.8s ease}
-  #prophecy.wait{opacity:0; visibility:hidden; transition:opacity .9s ease, visibility 0s .9s}
-  #prophecy .box{padding:28px 32px 30px; text-shadow:0 1px 2px #05022a, 0 0 10px rgba(8,4,48,.95)}
-  #prophecy .pfx, #ptail{font-size:var(--fs); line-height:1.58}
-  #prophecy .pfx{font-weight:600; color:#fff}
-  #ptail{color:#dcf6ff}
-  #ptail .kw{color:var(--gold); font-weight:600}
+  /* dream book: the faintest blue-violet */
+  .n-prophecy{width:min(470px,32vw); z-index:30; opacity:1; border-color:rgba(128,128,255,.38);
+    transition:opacity 2.4s ease}
+  .n-prophecy.wait{opacity:0; visibility:hidden; transition:none}
+  .n-prophecy .box{padding:24px 28px 26px}
+  .n-prophecy .pfx, .n-prophecy .ptail{font-size:var(--fs); line-height:1.58}
+  .n-prophecy .pfx{font-weight:600; color:#fff}
+  .n-prophecy .ptail{color:#cfe4ff}
+  .n-prophecy .ptail .kw{color:var(--gold); font-weight:600}
+
+  /* the previous scene: a copy that slowly dissolves while the next one arrives */
+  .ghost{pointer-events:none; animation:ghost 3.4s cubic-bezier(.25,.6,.4,1) forwards !important; transition:none !important}
+  .ghost *{transition:none !important}
+  @keyframes ghost{from{opacity:1}to{opacity:0}}
 
   #veil{display:none}
 
   @media(max-width:760px){
     :root{--fs:15px}
-    #flesh{opacity:.3}
-    #news, #prophecy{width:min(370px,calc(100vw - 36px))}
-    #news .nh{padding:14px 20px 0; font-size:11px}
-    #news .box{padding:6px 20px 16px; line-height:1.45}
-    #prophecy .box{padding:17px 20px 19px}
-    #prophecy .pfx, #ptail{line-height:1.45}
-    #news .ntitle{max-height:5.9em}
-    #news .ntext{max-height:8.8em}
-    #cable .flow{stroke-width:6}
+    .n-news, .n-prophecy{width:min(370px,calc(100vw - 36px))}
+    .n-news .nh{padding:13px 18px 0; font-size:11px}
+    .n-news .box{padding:6px 18px 14px; line-height:1.45}
+    .n-prophecy .box{padding:15px 18px 17px}
+    .n-prophecy .pfx, .n-prophecy .ptail{line-height:1.45}
+    .n-news .ntitle{max-height:5.9em}
+    .n-news .ntext{max-height:8.8em}
+    .cable .flow{stroke-width:6}
     #ring{font-size:15px}
   }
-  @media(prefers-reduced-motion:reduce){ #cable .flow{animation:none} }
+  @media(prefers-reduced-motion:reduce){ .cable .flow{animation:none} }
 </style>
 </head>
 <body>
 <div id="stage">
-  <div id="uvsheet" aria-hidden="true">
-    <picture>
-      <source media="(max-aspect-ratio: 4/5)" srcset="assets/body_sheet_tall.png">
-      <img src="assets/body_sheet_wide.png" alt="">
-    </picture>
-    <canvas id="haze"></canvas>
-    <canvas id="flesh"></canvas>
-  </div>
+  <canvas id="parts" aria-hidden="true"></canvas>
   <canvas id="fx"></canvas>
 
-  <svg id="cable" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <svg id="cable" class="cable" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs><filter id="cbblur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs>
     <path class="glow" id="cb-glow" pathLength="1" d=""/><path class="line" id="cb-line" pathLength="1" d=""/><path class="flow" id="cb-flow" d=""/>
-    <path id="cb-ring" pathLength="1" d=""/>
+    <path class="oval" id="cb-ring" pathLength="1" d=""/>
     <circle class="nd-o" id="cb-b" r="7" cx="-50" cy="-50"/><rect class="nd-i" id="cb-bi" width="6" height="6" x="-50" y="-50"/>
   </svg>
 
@@ -136,8 +122,7 @@
     <div id="ring"><span id="spin">⠋</span></div>
   </div>
 
-  <div id="news" class="node">
-    <canvas class="isle" data-isle="flesh" aria-hidden="true"></canvas>
+  <div id="news" class="node n-news">
     <div class="nh"><span>NEWS</span><span id="news-dt" class="live">—</span></div>
     <span class="rubric" id="news-rubric">FEED</span>
     <div class="box">
@@ -146,11 +131,10 @@
     </div>
   </div>
 
-  <div id="prophecy" class="node wait">
-    <canvas class="isle" data-isle="normal" aria-hidden="true"></canvas>
+  <div id="prophecy" class="node n-prophecy wait">
     <div class="box ptext">
       <span class="pfx">If you dreamed about</span>
-      <span id="ptail">…</span>
+      <span id="ptail" class="ptail">…</span>
     </div>
   </div>
 </div>
@@ -258,7 +242,7 @@ function drawSigil(){
 /* ===================== canvas FX: bubbles + digits + grid ===================== */
 const cv=$('fx'); const ctx=cv.getContext('2d'); let W=0,H=0,DPR=1;
 function resize(){ DPR=Math.min(2,window.devicePixelRatio||1); W=cv.width=innerWidth*DPR; H=cv.height=innerHeight*DPR;
-  cv.style.width=innerWidth+'px'; cv.style.height=innerHeight+'px'; placeNodes(); layoutHead(); }
+  cv.style.width=innerWidth+'px'; cv.style.height=innerHeight+'px'; placeNodes(); layoutHead(); layoutParts(); document.querySelectorAll('.ghost').forEach(g=>g.remove()); }
 addEventListener('resize',resize);
 
 let nodes=[], bubbles=[], parts=[];
@@ -268,25 +252,21 @@ function placeNodes(){
     if(Math.random()<0.25) continue;
     const x=mx+c*gw+(Math.random()-.5)*gw*0.5, y=my+r*gh+(Math.random()-.5)*gh*0.5;
     const dec=Math.random()<0.5;
-    nodes.push({x,y, dec, val:'', t:Math.floor(Math.random()*100), col: ['#35e6ff','#b39ddb','#ffd84a','#ff4fd8'][Math.floor(Math.random()*4)]});
+    nodes.push({x,y, dec, val:'', t:Math.floor(Math.random()*100), col: ['#eafcff','#7f8fbf','#7f8fbf','#35e6ff'][Math.floor(Math.random()*4)]});
   }
 }
 function nodeVal(n){ return n.dec? ('0.'+String(Math.floor(Math.random()*1000)).padStart(3,'0'))
                                : String(Math.floor(Math.random()*90)+10); }
-function spawnBubble(x,y,big){
-  if(bubbles.length>90) return;
-  const r0=big? 6:2;
-  bubbles.push({x: x??(Math.random()*W), y: y??(H*0.5+Math.random()*H*0.4),
-    r:r0, rMax:(big?34:10)+Math.random()*(big?30:16), vy:-(0.15+Math.random()*0.5)*DPR,
-    vx:(Math.random()-.5)*0.3*DPR, col:Math.random()<0.5?'#8080ff':(Math.random()<0.5?'#ff9be6':'#7ff6ff'),
-    grow:(big?0.5:0.22)*DPR, life:1});
+/* small quiet bubbles only: thin outline, few at a time */
+function spawnBubble(x,y){
+  if(bubbles.length>=12) return;
+  bubbles.push({x,y, r:1.5*DPR, rMax:(5+Math.random()*7)*DPR, vy:-(0.12+Math.random()*0.25)*DPR,
+    vx:(Math.random()-.5)*0.15*DPR, col:Math.random()<0.7?'#eafcff':'#35e6ff', grow:(0.035+Math.random()*0.03)*DPR});
 }
 function pop(b){
-  if(parts.length>300) return;
-  const n=6+Math.floor(Math.random()*6);
-  for(let i=0;i<n;i++){ const a=(i/n)*Math.PI*2;
-    parts.push({x:b.x,y:b.y, vx:Math.cos(a)*(0.6+Math.random()*1.2)*DPR, vy:Math.sin(a)*(0.6+Math.random()*1.2)*DPR,
-      life:1, col:b.col}); }
+  if(parts.length>80) return;
+  for(let i=0;i<5;i++){ const a=(i/5)*Math.PI*2;
+    parts.push({x:b.x,y:b.y, vx:Math.cos(a)*0.7*DPR, vy:Math.sin(a)*0.7*DPR, life:1, col:b.col}); }
 }
 let spinAng=0, frame=0;
 function fxTick(){
@@ -298,105 +278,92 @@ function fxTick(){
   nodes.forEach(n=>{
     n.t++; if(n.t%4===0 || !n.val) n.val=nodeVal(n);
     const k=Math.abs(Math.sin(n.t*0.04));
-    ctx.save(); ctx.translate(n.x,n.y+Math.sin(frame/90+n.x/(160*DPR))*5*DPR); ctx.scale(2.1,1);
-    const gr=ctx.createRadialGradient(0,0,0,0,0,17*DPR);
-    gr.addColorStop(0,'rgba(12,8,30,.8)'); gr.addColorStop(.6,'rgba(30,22,62,.45)'); gr.addColorStop(1,'rgba(30,22,62,0)');
-    ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(0,0,17*DPR,0,Math.PI*2); ctx.fill(); ctx.restore();
-    ctx.globalAlpha=0.55+0.4*k; ctx.fillStyle=n.col; ctx.fillText(n.val, n.x, n.y+Math.sin(frame/90+n.x/(160*DPR))*5*DPR); ctx.globalAlpha=1;
-    if(Math.random()<0.012) spawnBubble(n.x+(Math.random()-.5)*40*DPR, n.y, false);
+    ctx.globalAlpha=0.3+0.35*k; ctx.fillStyle=n.col; ctx.fillText(n.val, n.x, n.y+Math.sin(frame/90+n.x/(160*DPR))*5*DPR); ctx.globalAlpha=1;
   });
-  // bubbles: little normal-map spheres
-  bubbles.forEach(b=>{ b.r+=b.grow*.8; b.y+=b.vy*.75; b.x+=b.vx+Math.sin(frame/55+b.y/(90*DPR))*.35*DPR;
-    const a=Math.max(0,1-b.r/b.rMax);
-    ctx.globalAlpha=0.2+0.6*a; ctx.drawImage(ORB,b.x-b.r,b.y-b.r,b.r*2,b.r*2);
-    ctx.globalAlpha=0.2+0.3*a; ctx.strokeStyle=b.col; ctx.lineWidth=1*DPR;
-    ctx.beginPath(); ctx.arc(b.x,b.y,b.r+2*DPR,0,Math.PI*2); ctx.stroke();
-    ctx.globalAlpha=1;
+  // one new bubble about every second, next to a random number
+  if(frame%55===0 && nodes.length){ const n=nodes[Math.floor(Math.random()*nodes.length)]; spawnBubble(n.x+(Math.random()-.5)*40*DPR, n.y); }
+  bubbles.forEach(b=>{ b.r+=b.grow; b.y+=b.vy; b.x+=b.vx;
+    ctx.globalAlpha=0.18+0.32*Math.max(0,1-b.r/b.rMax); ctx.strokeStyle=b.col; ctx.lineWidth=DPR;
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1;
   });
   bubbles=bubbles.filter(b=>{ if(b.r>=b.rMax){ pop(b); if(window.__sfx)__sfx.pop(); return false;} return b.y>-40; });
   // pop particles
-  parts.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.vx*=0.94; p.vy*=0.94; p.life-=0.045;
-    ctx.globalAlpha=Math.max(0,p.life); ctx.fillStyle=p.col;
-    ctx.fillRect(p.x-2*DPR,p.y-2*DPR,4*DPR,4*DPR); ctx.globalAlpha=1; });
+  parts.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.vx*=0.94; p.vy*=0.94; p.life-=0.05;
+    ctx.globalAlpha=Math.max(0,p.life)*.5; ctx.fillStyle=p.col;
+    ctx.fillRect(p.x-DPR,p.y-DPR,2*DPR,2*DPR); ctx.globalAlpha=1; });
   parts=parts.filter(p=>p.life>0);
   // spinning loader glyph (always searching)
   if(frame%5===0){ const S='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'; const el=$('spin'); if(el) el.textContent=S[(frame/5|0)%S.length]; }
-  // silk motion of the background and panels
+  // drifting body fragments, then the barely moving windows
+  bodyTick(performance.now());
   silkTick(performance.now());
   // real UV head + the searching ring around it
   const hy=headTick(performance.now());
   spinAng+=0.008;
   ctx.save(); ctx.translate((headPos.x+hy.x)*DPR,(headPos.y+hy.y)*DPR); ctx.rotate(spinAng);
   const R=headPos.h*0.52*DPR;
-  ctx.strokeStyle='rgba(179,157,219,.24)'; ctx.lineWidth=DPR; ctx.setLineDash([2*DPR,9*DPR]);
+  ctx.strokeStyle='rgba(127,143,191,.3)'; ctx.lineWidth=DPR; ctx.setLineDash([2*DPR,9*DPR]);
   ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
-  ['#35e6ff','#ff4fd8','#ffd84a'].forEach((c,i)=>{ const a=i*Math.PI*2/3; ctx.fillStyle=c;
-    ctx.beginPath(); ctx.arc(Math.cos(a)*R,Math.sin(a)*R,3.5*DPR,0,Math.PI*2); ctx.fill(); });
+  ['#35e6ff','#eafcff','#7f8fbf'].forEach((c,i)=>{ const a=i*Math.PI*2/3; ctx.fillStyle=c;
+    ctx.beginPath(); ctx.arc(Math.cos(a)*R,Math.sin(a)*R,2*DPR,0,Math.PI*2); ctx.fill(); });
   ctx.restore();
   requestAnimationFrame(fxTick);
 }
 
 
-/* ===================== procedural textures (generated once) ===================== */
-function vnoise(seed){
-  const r=mulberry32(seed), N=256, t=new Float32Array(N*N); for(let i=0;i<t.length;i++) t[i]=r();
-  const at=(x,y)=>t[(y&255)*N+(x&255)], sm=v=>v*v*(3-2*v);
-  return (x,y)=>{ const xi=Math.floor(x), yi=Math.floor(y), u=sm(x-xi), v=sm(y-yi);
-    const a=at(xi,yi)+(at(xi+1,yi)-at(xi,yi))*u, b=at(xi,yi+1)+(at(xi+1,yi+1)-at(xi,yi+1))*u; return a+(b-a)*v; };
-}
+/* ===================== UV fragments of different bodies drifting in the void ===================== */
 const mkCanvas=(w,h)=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; };
-const gauss=(x,y,cx,cy,sx,sy)=>Math.exp(-(((x-cx)/sx)**2+((y-cy)/sy)**2));
-/* per pixel: height -> finite-difference normal -> shade(nx,ny,nz,x,y) = [r,g,b,a] */
-function paintHeight(w,h,height,strength,shade){
-  const c=mkCanvas(w,h), g=c.getContext('2d'), im=g.createImageData(w,h), d=im.data, hs=new Float32Array((w+2)*(h+2));
-  for(let y=-1;y<=h;y++) for(let x=-1;x<=w;x++) hs[(y+1)*(w+2)+x+1]=height(x,y);
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-    const k=(y+1)*(w+2)+x+1;
-    const nx=(hs[k-1]-hs[k+1])*strength, ny=(hs[k-w-2]-hs[k+w+2])*strength, l=Math.hypot(nx,ny,1);
-    const px=shade(nx/l,-ny/l,1/l,x,y), i=(y*w+x)*4;
-    d[i]=px[0]; d[i+1]=px[1]; d[i+2]=px[2]; d[i+3]=px.length>3?px[3]:255;
+const PART_SRC=Array.from({length:26},(_,i)=>{ const im=new Image(); im.src='assets/parts/p'+String(i).padStart(2,'0')+'.png'; return im; });
+const PART_ORDER=(()=>{ const a=PART_SRC.map((_,i)=>i); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; })();
+let bodies=[];
+/* jittered grid so the pieces never clump; three depths: far = small, dark, slow */
+function layoutParts(){
+  const vw=innerWidth, vh=innerHeight, narrow=vw<=760, cols=narrow?3:6, rows=narrow?5:3, m=Math.min(vw,vh);
+  bodies=[];
+  for(let i=0;i<cols*rows;i++){
+    const c=i%cols, r=Math.floor(i/cols), tier=(c+r*2)%3;
+    bodies.push({ id:PART_ORDER[i%26], tier,
+      x:(c+.5+(Math.random()-.5)*.45+(r%2?.22:-.22))*vw/cols, y:(r+.5+(Math.random()-.5)*.45)*vh/rows,
+      size:m*(narrow?[.24,.32,.42]:[.19,.27,.36])[tier]*(.85+Math.random()*.3),
+      a:Math.random()*Math.PI*2, spin:(Math.random()-.5)*.05, ph:Math.random()*6.28, spr:null });
   }
-  g.putImageData(im,0,0); return c;
+  bodies.sort((p,q)=>p.tier-q.tier);
 }
-const enc=v=>Math.max(0,Math.min(255,(0.5+0.5*v)*255));
-/* sculpted relief: soft folds, creases and a few pressed-in forms */
-const TEX_NORMAL=(function(){
-  const n=vnoise(71), n2=vnoise(12);
-  return paintHeight(560,380,(x,y)=>{
-    const wx=x+60*n(x/90,y/90), wy=y+60*n(x/90+40,y/90+40);
-    let h=16*n(wx/70,wy/70)+4*n2(wx/22,wy/22)+0.5*n2(x/4,y/4);
-    h+=7*Math.pow(1-Math.abs(2*n(wx/48+9,wy/48+9)-1),6);
-    const ring=(cx,cy,r,a)=>a*Math.exp(-(((Math.hypot(x-cx,y-cy)-r)/5)**2));
-    h+=ring(64,72,34,6)+ring(64,72,16,5)+ring(496,308,46,7)+ring(496,308,22,4);
-    h+=14*gauss(x,y,500,66,30,52)-9*gauss(x,y,478,58,12,8)-9*gauss(x,y,524,58,12,8)+12*gauss(x,y,76,320,54,18);
-    return h;
-  },0.42,(nx,ny,nz)=>[enc(nx),enc(ny),enc(nz)]);
-})();
-/* skin: subcutaneous blotches, pores and veins, lit with a wet specular */
-const TEX_FLESH=(function(){
-  const n=vnoise(5), n2=vnoise(99), n3=vnoise(31);
-  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t), st=(a,b,v)=>{ const t=Math.max(0,Math.min(1,(v-a)/(b-a))); return t*t*(3-2*t); };
-  return paintHeight(400,400,(x,y)=>10*n(x/55,y/55)+3.5*n2(x/17,y/17)+1.3*n3(x/5,y/5)+0.6*n2(x/2.2,y/2.2),0.55,(nx,ny,nz,x,y)=>{
-    const wx=x+40*n2(x/45,y/45), wy=y+40*n3(x/45,y/45);
-    let c=[156,70,58];
-    c=mix(c,[196,110,90],st(.45,.8,n(wx/80+3,wy/80+3)));   // pale dermis
-    c=mix(c,[138,28,36],st(.5,.78,n2(wx/48+7,wy/48+7)));   // raw red
-    c=mix(c,[96,46,30],st(.55,.82,n3(wx/62+11,wy/62+11))); // brown
-    c=mix(c,[86,36,76],st(.62,.85,n(wx/36+20,wy/36+20)));  // livid
-    c=mix(c,[78,20,52],Math.pow(1-Math.abs(2*n2(wx/34+50,wy/34+50)-1),14)*.7); // veins
-    const l=Math.max(0,-nx*.45+ny*.55+nz*.7), spec=Math.pow(Math.max(0,-nx*.32+ny*.42+nz*.85),38), k=.42+.68*l;
-    return [c[0]*k+spec*120, c[1]*k+spec*92, c[2]*k+spec*84];
-  });
-})();
-/* normal-map sphere (bubbles, start screen) */
-const ORB=(function(){
-  const s=124, c=mkCanvas(s,s), g=c.getContext('2d'), im=g.createImageData(s,s), d=im.data;
-  for(let y=0;y<s;y++) for(let x=0;x<s;x++){
-    const nx=(x+.5)/s*2-1, ny=1-(y+.5)/s*2, r=nx*nx+ny*ny, i=(y*s+x)*4; if(r>1) continue;
-    d[i]=enc(nx); d[i+1]=enc(ny); d[i+2]=enc(Math.sqrt(1-r)); d[i+3]=Math.min(255,(1-r)*s*9);
+/* bake once per piece: drain the warmth, sink into the dark */
+function sprite(img,tier){
+  const c=mkCanvas(img.naturalWidth,img.naturalHeight), g=c.getContext('2d');
+  g.drawImage(img,0,0);
+  g.globalCompositeOperation='saturation'; g.globalAlpha=.5; g.fillStyle='#808080'; g.fillRect(0,0,c.width,c.height); g.globalAlpha=1;
+  g.globalCompositeOperation='destination-in'; g.drawImage(img,0,0);
+  g.globalCompositeOperation='source-atop';
+  g.fillStyle=`rgba(0,4,16,${[.66,.5,.34][tier]})`; g.fillRect(0,0,c.width,c.height);
+  return c;
+}
+const wrap=(v,size,pad)=>((v+pad)%(size+2*pad)+(size+2*pad))%(size+2*pad)-pad;
+function bodyTick(t){
+  const c=$('parts'), vw=innerWidth, vh=innerHeight, d=Math.min(1.5,window.devicePixelRatio||1);
+  if(c.width!==Math.round(vw*d)||c.height!==Math.round(vh*d)){ c.width=Math.round(vw*d); c.height=Math.round(vh*d); }
+  const g=c.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,c.width,c.height);
+  const s=calm?0:t/1000;
+  for(const b of bodies){
+    const img=PART_SRC[b.id]; if(!img.complete||!img.naturalWidth) continue;
+    if(!b.spr) b.spr=sprite(img,b.tier);
+    const k=b.size/Math.max(img.naturalWidth,img.naturalHeight), w=img.naturalWidth*k, h=img.naturalHeight*k, v=[4,7,11][b.tier];
+    const x=wrap(b.x-s*v*.55+(calm?0:Math.sin(s/9+b.ph)*18), vw, b.size*.7);
+    const y=wrap(b.y-s*v+(calm?0:Math.cos(s/11+b.ph)*14), vh, b.size*.7);
+    const a=b.a+s*b.spin, cs=Math.cos(a)*d, sn=Math.sin(a)*d;
+    g.setTransform(cs,sn,-sn,cs,x*d,y*d); g.drawImage(b.spr,-w/2,-h/2,w,h);
   }
-  g.putImageData(im,0,0); return c;
-})();
+  /* sink whatever passes under the windows */
+  for(const id of ['news','prophecy']){
+    const el=$(id); if(!el.offsetWidth || getComputedStyle(el).visibility==='hidden') continue;
+    const rx=el.offsetWidth*.72, ry=el.offsetHeight*.85;
+    g.setTransform(d*rx,0,0,d*ry,(el.offsetLeft+el.offsetWidth/2)*d,(el.offsetTop+el.offsetHeight/2)*d);
+    const rg=g.createRadialGradient(0,0,0,0,0,1.25);
+    rg.addColorStop(0,'rgba(0,0,0,.75)'); rg.addColorStop(.65,'rgba(0,0,0,.55)'); rg.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=rg; g.fillRect(-1.3,-1.3,2.6,2.6);
+  }
+}
 
 /* ===================== the head: a slow float, rarely a soft loss of focus ===================== */
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -413,90 +380,21 @@ let headPos={x:0,y:0,h:400};
 function layoutHead(maxH){
   const vw=innerWidth, vh=innerHeight; let h,y;
   if(vw>760){ const gap=vw-60-Math.min(450,vw*.31)-Math.min(470,vw*.32);
-    h=Math.max(200,Math.min(500,vh*.56,gap*1.15)); y=h/2+6; }
-  else { h=Math.max(110,Math.min(vw*.68,vh*.34,maxH||1e4)); y=h/2+2; }
+    h=Math.max(190,Math.min(390,vh*.44,gap*1.1)); y=h/2+6; }
+  else { h=Math.max(100,Math.min(vw*.6,vh*.3,maxH||1e4)); y=h/2+2; }
   headPos={x:vw/2,y,h};
   document.documentElement.style.setProperty('--hh',h+'px'); $('oracle').style.top=y+'px';
 }
 
-/* soft organic outline filled with skin (news) or sculpted normal map (dream book) */
-function paintIsle(cv){
-  const host=cv.parentElement, w=host.offsetWidth, h=host.offsetHeight; if(!w||!h) return;
-  const flesh=cv.dataset.isle==='flesh', M=48, dpr=Math.min(2,window.devicePixelRatio||1);
-  cv.width=(w+2*M)*dpr; cv.height=(h+2*M)*dpr;
-  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,M*dpr,M*dpr);
-  /* a swollen superellipse with two slow waves, always outside the text box */
-  const ph=flesh?1.3:4.1, pts=[], N=72, pow=v=>Math.sign(v)*Math.pow(Math.abs(v),.28);
-  for(let i=0;i<N;i++){ const a=i/N*Math.PI*2, o=9+5.5*Math.sin(a*3+ph)+3.5*Math.sin(a*5+ph*2.3);
-    pts.push([w/2+pow(Math.cos(a))*(w/2+o), h/2+pow(Math.sin(a))*(h/2+o)]); }
-  const mid=i=>[(pts[i%N][0]+pts[(i+1)%N][0])/2,(pts[i%N][1]+pts[(i+1)%N][1])/2];
-  const path=c=>{ c.beginPath(); c.moveTo(...mid(N-1)); for(let i=0;i<N;i++) c.quadraticCurveTo(pts[i][0],pts[i][1],...mid(i)); c.closePath(); };
-  /* outer glow is baked in, so the swaying layer stays cheap */
-  g.save(); g.shadowColor=flesh?'rgba(255,90,70,.5)':'rgba(118,100,255,.95)'; g.shadowBlur=(flesh?22:28)*dpr;
-  g.fillStyle=flesh?'#5a1c18':'#241a70'; path(g); g.fill(); if(!flesh) g.fill(); g.restore();
-  g.save(); path(g); g.clip();
-  const tex=flesh?TEX_FLESH:TEX_NORMAL, s=Math.max((w+2*M)/tex.width,(h+2*M)/tex.height);
-  g.drawImage(tex,-M,-M,tex.width*s,tex.height*s);
-  /* calm the middle so the text reads; the rim keeps the full colour */
-  const v=flesh?'40,4,4':'14,8,66';
-  g.save(); g.translate(w/2,h/2); g.scale(w/2,h/2);
-  const rg=g.createRadialGradient(0,0,0,0,0,1.42);
-  rg.addColorStop(0,`rgba(${v},${flesh?.66:.82})`); rg.addColorStop(.64,`rgba(${v},${flesh?.58:.72})`); rg.addColorStop(1,`rgba(${v},0)`);
-  g.fillStyle=rg; g.fillRect(-1.3,-1.3,2.6,2.6); g.restore();
-  /* rounded rim light instead of a frame line */
-  g.filter='blur('+(5*dpr)+'px)'; g.lineWidth=12; g.strokeStyle=flesh?'rgba(255,150,130,.5)':'rgba(150,140,255,.85)'; path(g); g.stroke(); g.filter='none';
-  g.restore();
-}
-const paintIsles=()=>document.querySelectorAll('canvas.isle').forEach(paintIsle);
-
-/* ===================== silk: everything drifts like cloth in a light wind ===================== */
+/* the windows themselves barely drift; the text stays level and the thread follows */
 let sway={news:{x:0,y:0},prophecy:{x:0,y:0}};
-/* warm smoky light and a few broad folds, painted tiny so the upscale keeps them soft */
-function drawHaze(t){
-  const c=$('haze'), w=Math.ceil(innerWidth/6), h=Math.ceil(innerHeight/6);
-  if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
-  const g=c.getContext('2d'); g.clearRect(0,0,w,h); g.globalCompositeOperation='screen';
-  [['255,190,130',.24,.3,.12,.55,0],['215,110,130',.17,.78,.5,.5,2.2],['120,100,230',.17,.2,.85,.55,4.1]].forEach(([col,a,x,y,r,ph])=>{
-    const X=w*(x+.07*Math.sin(t/11000+ph)), Y=h*(y+.06*Math.cos(t/13000+ph)), R=Math.max(w,h)*r;
-    const gr=g.createRadialGradient(X,Y,0,X,Y,R); gr.addColorStop(0,`rgba(${col},${a})`); gr.addColorStop(1,`rgba(${col},0)`);
-    g.fillStyle=gr; g.fillRect(0,0,w,h); });
-  for(let i=0;i<4;i++){
-    const base=h*(.12+i*.25), amp=h*.07, thick=h*(.11+.03*Math.sin(t/7000+i));
-    const wave=(x,o)=>base+amp*Math.sin(x/w*5+t/(5200+i*700)+i*1.9+o)+amp*.45*Math.sin(x/w*11-t/3900+i+o*2);
-    const gr=g.createLinearGradient(0,base-thick,0,base+thick*1.6);
-    gr.addColorStop(0,'rgba(255,232,210,0)'); gr.addColorStop(.45,'rgba(255,232,210,.085)'); gr.addColorStop(1,'rgba(255,200,190,0)');
-    g.fillStyle=gr; g.beginPath(); g.moveTo(0,wave(0,0));
-    for(let x=0;x<=w+4;x+=4) g.lineTo(x,wave(x,0));
-    for(let x=w+4;x>=0;x-=4) g.lineTo(x,wave(x,.9)+thick);
-    g.closePath(); g.fill();
-  }
-  g.globalCompositeOperation='source-over';
-}
-/* the unwrapped body ripples: the sheet is redrawn in narrow strips riding two slow waves */
-function drawFlesh(t){
-  const img=document.querySelector('#uvsheet img'), c=$('flesh'), w=innerWidth, h=innerHeight;
-  if(!img.complete||!img.naturalWidth) return;
-  if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
-  const g=c.getContext('2d'); g.clearRect(0,0,w,h);
-  const iw=img.naturalWidth, ih=img.naturalHeight, k=Math.min(w/iw,h/ih)*.97, dw=iw*k, dh=ih*k, x0=(w-dw)/2, y0=(h-dh)/2;
-  const step=6, A=calm?0:Math.min(16,h*.018);
-  for(let x=0;x<dw;x+=step){
-    const u=x/dw, a=u*7-t/3400, sw=Math.min(step,dw-x);
-    const dy=A*(Math.sin(a)+.45*Math.sin(u*15-t/2300)), stretch=1+(calm?0:.014*Math.cos(a));
-    g.drawImage(img, x/k, 0, sw/k, ih, x0+x, y0+dy-dh*(stretch-1)/2, sw+.6, dh*stretch);
-  }
-}
-/* panels sway a few pixels, their skins breathe; the text stays level and the thread follows */
 function silkTick(t){
-  if(frame%2===0 || !$('flesh').dataset.on){ drawFlesh(t); if($('flesh').width>300) $('flesh').dataset.on=1; }
-  if(frame%3===0) drawHaze(calm?0:t);
   if(calm) return;
   const amp=isNarrow()?.5:1;
   [['news',0],['prophecy',2.6]].forEach(([id,ph])=>{
-    const el=$(id), s=sway[id];
-    s.x=amp*5*Math.sin(t/3700+ph); s.y=amp*(6*Math.sin(t/2900+ph*1.7)+2*Math.sin(t/1700+ph));
-    el.style.translate=`${s.x.toFixed(2)}px ${s.y.toFixed(2)}px`;
-    el.querySelector('.isle').style.transform=`skew(${(.7*Math.sin(t/3100+ph)).toFixed(3)}deg,${(.45*Math.sin(t/2500+ph)).toFixed(3)}deg) scale(${(1+.012*Math.sin(t/2100+ph)).toFixed(4)},${(1+.018*Math.sin(t/2600+ph+1)).toFixed(4)})`;
+    const s=sway[id];
+    s.x=amp*2*Math.sin(t/4700+ph); s.y=amp*3*Math.sin(t/3900+ph*1.7);
+    $(id).style.translate=`${s.x.toFixed(2)}px ${s.y.toFixed(2)}px`;
   });
   drawCable();
 }
@@ -559,7 +457,7 @@ function pickHit(){
     if(el.offsetTop+el.offsetHeight>b.clientHeight) b.scrollTop=(Math.floor(el.offsetTop/lh)-1)*lh; }
   return el;
 }
-addEventListener('resize',()=>{ fitScene(); placeWindows(); paintIsles(); drawCable(); });
+addEventListener('resize',()=>{ fitScene(); placeWindows(); drawCable(); });
 
 /* ===================== reveal ===================== */
 function highlight(text, stems){ return text.replace(/[A-Za-z]+/g, w=> stems.includes(stem(w))? `<span class="hit">${w}</span>` : w); }
@@ -573,12 +471,30 @@ function shortInterp(t){
 }
 let timers=[];
 const later=(f,ms)=>timers.push(setTimeout(f,ms));
+/* leave a fading copy of the finished scene behind (no ids, so the live nodes stay the only targets) */
+function leaveGhosts(){
+  document.querySelectorAll('.ghost').forEach(g=>g.remove());
+  const live=[$('news'),$('prophecy'),$('cable')];
+  if(!live[0].classList.contains('on')) return false;
+  live.forEach(el=>{
+    if(el.id==='prophecy' && el.classList.contains('wait')) return;
+    const g=el.cloneNode(true);
+    g.querySelectorAll('defs').forEach(n=>n.remove());
+    [g,...g.querySelectorAll('[id]')].forEach(n=>n.removeAttribute('id'));
+    g.classList.add('ghost'); g.setAttribute('aria-hidden','true');
+    el.parentNode.insertBefore(g,el);
+    setTimeout(()=>g.remove(),3500);
+  });
+  return true;
+}
 function reveal(item,m){
   const e=m.e;
   timers.forEach(clearTimeout); timers=[];
-  // cut: drop the previous scene
+  // the old scene dissolves as a copy; the live nodes reset to opacity 0 underneath
   const P=$('prophecy'), card=$('news'), cable=$('cable');
-  P.classList.remove('open'); P.classList.add('wait'); cable.setAttribute('class',''); card.classList.remove('on');
+  const lag=leaveGhosts()? 1400 : 0;
+  P.classList.remove('open'); P.classList.add('wait'); cable.setAttribute('class','cable'); card.classList.remove('on');
+  card.style.setProperty('--in-delay',lag+'ms');
   // 1) the news island with its source and time
   const now=new Date();
   $('news-dt').textContent=feedLabel+' · '+pad(now.getDate())+'.'+pad(now.getMonth()+1)+' '+pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
@@ -589,21 +505,19 @@ function reveal(item,m){
   $('ptail').innerHTML=` <span class="kw">${e.w.toLowerCase()}</span> — ${shortInterp(e.t)}`;
   hitEl=pickHit(); fitScene(); hitEl=pickHit(); // second pass re-scrolls to the word at the final size
   placeWindows();
-  paintIsles(); card.classList.add('on'); drawCable();
+  void card.offsetWidth; card.classList.add('on'); drawCable();
   makeSigil(e.w);
   // 2) circle the trigger word
-  later(()=>{ drawCable(); cable.setAttribute('class','on ringed'); if(hitEl) hitEl.classList.add('lit'); },1800);
+  later(()=>{ drawCable(); cable.setAttribute('class','cable on ringed'); if(hitEl) hitEl.classList.add('lit'); },lag+2400);
   // 3) thread from the word
-  later(()=>{ drawCable(); cable.classList.add('linked'); },2800);
+  later(()=>{ drawCable(); cable.classList.add('linked'); },lag+3400);
   // 4) the prophecy fades in, whole
   later(()=>{ P.classList.remove('wait'); P.classList.add('open');
-    const cx=W*0.5, cy=H*0.6; for(let i=0;i<8;i++) spawnBubble(cx+(Math.random()-.5)*200*DPR, cy+(Math.random()-.3)*120*DPR, true);
-    if(window.__sfx) __sfx.chime(); },3500);
-  // 5) hold long enough to read both (by word count), then fade everything and go on
+    if(window.__sfx) __sfx.chime(); },lag+4100);
+  // 5) hold long enough to read both (by word count), then cross-fade into the next one
   const words=($('news-title').textContent+' '+$('news-text').textContent+' '+P.querySelector('.ptext').textContent).trim().split(/\s+/).length;
   const hold=Math.max(18000,Math.min(34000,words*360));
-  later(()=>{ card.classList.remove('on'); P.classList.add('wait'); cable.classList.remove('on'); },3500+1800+hold);
-  later(nextProphecy,3500+1800+hold+1200);
+  later(nextProphecy,lag+4100+2400+hold);
 }
 
 /* ===================== scan loop ===================== */
@@ -681,7 +595,7 @@ const UNLOCK=['pointerdown','keydown','touchend'];
 function unlock(){ UNLOCK.forEach(e=>document.removeEventListener(e,unlock));
   try{ window.__sfx=initAudio(); if(window.__sfx) __sfx.ac.resume(); }catch(e){} }
 UNLOCK.forEach(e=>document.addEventListener(e,unlock));
-if(document.fonts) document.fonts.ready.then(()=>{ fitScene(); placeWindows(); paintIsles(); drawCable(); });
+if(document.fonts) document.fonts.ready.then(()=>{ fitScene(); placeWindows(); drawCable(); });
 </script>
 </body>
 </html>

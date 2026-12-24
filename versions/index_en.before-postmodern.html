@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORACLE — Dream Book × News Feed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  /* ===== one unwrapped body across the page; news = flesh, dream book = blue-violet normal map ===== */
+  :root{
+    --bg:#0c090f; --white:#f4f2ff; --gold:#ffe27a; --cyan:#7ff6ff; --nrm:#8080ff;
+    --skin:#ffeae0; --skin2:#ffbcaa;
+    --mono:'IBM Plex Mono','Space Mono',ui-monospace,'DejaVu Sans Mono',monospace;
+    --fs:18px; /* one size for news and prophecy */
+    --hh:420px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%}
+  body{background:var(--bg); color:var(--white); overflow:hidden; font-family:var(--mono);
+       -webkit-font-smoothing:antialiased; cursor:default}
+  #stage{position:fixed; inset:0; overflow:hidden;
+    background:radial-gradient(100% 80% at 50% 20%, #34222a 0%, #170f17 55%, var(--bg) 100%)}
+  /* warm haze + the body sheet, both moving like slow fabric */
+  #uvsheet{position:absolute; inset:0; z-index:0; pointer-events:none; overflow:hidden}
+  #uvsheet picture{position:absolute; inset:0; visibility:hidden}
+  #uvsheet img{width:100%; height:100%}
+  #uvsheet canvas{position:absolute; inset:0; width:100%; height:100%}
+  #haze{image-rendering:auto}
+  #flesh{opacity:.34}
+  #fx{position:absolute; inset:0; z-index:1}
+  .vignette{position:fixed; inset:0; z-index:40; pointer-events:none;
+    background:radial-gradient(130% 120% at 50% 45%, transparent 58%, rgba(0,0,0,.55) 100%)}
+  .scan{position:fixed; inset:0; z-index:41; pointer-events:none; opacity:.09;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 1px, transparent 1px 3px)}
+
+  /* ---- the head: high up, softly floating (placed by JS) ---- */
+  #oracle{position:absolute; left:50%; top:30%; width:0; z-index:20; pointer-events:none}
+  #sigil{display:none}
+  #head{position:absolute; left:0; top:0; width:var(--hh); height:var(--hh);
+    margin:calc(var(--hh) / -2) 0 0 calc(var(--hh) / -2); will-change:transform;
+    -webkit-mask-image:radial-gradient(50% 59% at 50% 40%, #000 68%, transparent 100%);
+    mask-image:radial-gradient(50% 59% at 50% 40%, #000 68%, transparent 100%)}
+  #ring{position:absolute; left:-20px; width:40px; top:calc(var(--hh) * .42); text-align:center;
+    font-size:20px; line-height:22px; color:var(--cyan); text-shadow:0 0 12px var(--nrm)}
+
+  /* ---- one thread: circled word in the news -> prophecy ---- */
+  #cable{position:absolute; inset:0; width:100%; height:100%; z-index:33; pointer-events:none; opacity:0}
+  #cable.on{opacity:1}
+  #cable path{fill:none; stroke:var(--gold); stroke-linejoin:round}
+  #cable .glow{stroke-width:8; opacity:.25; filter:url(#cbblur)}
+  #cable .line{stroke-width:2}
+  /* a fat dashed stroke reads as cross stitches of a UV seam */
+  #cable .flow{stroke-width:8; stroke-dasharray:1.5 12.5; opacity:0; transition:opacity .4s; animation:cflow 1.4s linear infinite}
+  #cable .glow, #cable .line, #cb-ring{stroke-dasharray:1 1; stroke-dashoffset:1}
+  #cb-ring{stroke-width:2.5; filter:drop-shadow(0 0 4px rgba(255,226,122,.8))}
+  #cable.ringed #cb-ring{stroke-dashoffset:0; transition:stroke-dashoffset .6s ease-in-out}
+  #cable.linked .glow, #cable.linked .line{stroke-dashoffset:0; transition:stroke-dashoffset .55s ease-in-out}
+  #cable.linked .flow{opacity:.7; transition-delay:.5s}
+  #cable circle, #cable rect{opacity:0; transition:opacity .25s .5s}
+  #cable.linked circle, #cable.linked rect{opacity:1}
+  #cable .nd-o{fill:#000; stroke:var(--gold); stroke-width:2}
+  #cable .nd-i{fill:var(--gold); shape-rendering:crispEdges}
+  @keyframes cflow{to{stroke-dashoffset:-14}}
+
+  #cable{transition:opacity .9s ease}
+  #cable.on{transition:none}
+
+  /* ---- two soft organic islands, painted on canvas behind the text ---- */
+  .node{position:absolute; left:0; top:0}
+  .isle{position:absolute; left:-48px; top:-48px; width:calc(100% + 96px); height:calc(100% + 96px); pointer-events:none; z-index:0; will-change:transform}
+  .node .box{position:relative; z-index:1; font-size:var(--fs); line-height:1.58}
+
+  /* news = flesh; appears at once, only leaves with a fade */
+  #news{width:min(450px,31vw); z-index:25; opacity:0; visibility:hidden; transition:opacity .9s ease, visibility 0s .9s}
+  #news.on{opacity:1; visibility:visible; transition:none}
+  #news .nh{position:relative; z-index:1; padding:20px 28px 0; font-size:12px; letter-spacing:.06em; color:var(--skin2);
+    text-shadow:0 1px 2px #1c0303, 0 0 6px #1c0303}
+  #news .nh span:first-of-type, #news .rubric{display:none}
+  #news .box{padding:10px 28px 26px; color:var(--skin); text-shadow:0 1px 2px #1c0303, 0 0 9px rgba(30,0,0,.9)}
+  #news .ntitle{position:relative; font-weight:600; color:#fffaf7; margin-bottom:.65em; max-height:6.4em; overflow:hidden}
+  #news .ntext{position:relative; max-height:11.1em; overflow:hidden}
+  .hit.main{display:inline-block; line-height:1.35; padding:0 7px; font-weight:600; transition:color .5s, text-shadow .5s}
+  .hit.main.lit{color:var(--gold); text-shadow:0 0 12px rgba(255,226,122,.75), 0 1px 2px #000}
+
+  /* dream book = blue-violet glow; the whole island fades in as one piece */
+  #prophecy{width:min(470px,32vw); z-index:30; opacity:1; transition:opacity 1.8s ease}
+  #prophecy.wait{opacity:0; visibility:hidden; transition:opacity .9s ease, visibility 0s .9s}
+  #prophecy .box{padding:28px 32px 30px; text-shadow:0 1px 2px #05022a, 0 0 10px rgba(8,4,48,.95)}
+  #prophecy .pfx, #ptail{font-size:var(--fs); line-height:1.58}
+  #prophecy .pfx{font-weight:600; color:#fff}
+  #ptail{color:#dcf6ff}
+  #ptail .kw{color:var(--gold); font-weight:600}
+
+  #veil{display:none}
+
+  @media(max-width:760px){
+    :root{--fs:15px}
+    #flesh{opacity:.3}
+    #news, #prophecy{width:min(370px,calc(100vw - 36px))}
+    #news .nh{padding:14px 20px 0; font-size:11px}
+    #news .box{padding:6px 20px 16px; line-height:1.45}
+    #prophecy .box{padding:17px 20px 19px}
+    #prophecy .pfx, #ptail{line-height:1.45}
+    #news .ntitle{max-height:5.9em}
+    #news .ntext{max-height:8.8em}
+    #cable .flow{stroke-width:6}
+    #ring{font-size:15px}
+  }
+  @media(prefers-reduced-motion:reduce){ #cable .flow{animation:none} }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="uvsheet" aria-hidden="true">
+    <picture>
+      <source media="(max-aspect-ratio: 4/5)" srcset="assets/body_sheet_tall.png">
+      <img src="assets/body_sheet_wide.png" alt="">
+    </picture>
+    <canvas id="haze"></canvas>
+    <canvas id="flesh"></canvas>
+  </div>
+  <canvas id="fx"></canvas>
+
+  <svg id="cable" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs><filter id="cbblur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+    <path class="glow" id="cb-glow" pathLength="1" d=""/><path class="line" id="cb-line" pathLength="1" d=""/><path class="flow" id="cb-flow" d=""/>
+    <path id="cb-ring" pathLength="1" d=""/>
+    <circle class="nd-o" id="cb-b" r="7" cx="-50" cy="-50"/><rect class="nd-i" id="cb-bi" width="6" height="6" x="-50" y="-50"/>
+  </svg>
+
+  <div id="oracle">
+    <img id="head" src="assets/head_main.png" alt="">
+    <pre id="sigil"></pre>
+    <div id="ring"><span id="spin">⠋</span></div>
+  </div>
+
+  <div id="news" class="node">
+    <canvas class="isle" data-isle="flesh" aria-hidden="true"></canvas>
+    <div class="nh"><span>NEWS</span><span id="news-dt" class="live">—</span></div>
+    <span class="rubric" id="news-rubric">FEED</span>
+    <div class="box">
+      <div class="ntitle" id="news-title"></div>
+      <div class="ntext" id="news-text"></div>
+    </div>
+  </div>
+
+  <div id="prophecy" class="node wait">
+    <canvas class="isle" data-isle="normal" aria-hidden="true"></canvas>
+    <div class="box ptext">
+      <span class="pfx">If you dreamed about</span>
+      <span id="ptail">…</span>
+    </div>
+  </div>
+</div>
+
+<div class="vignette"></div>
+<div class="scan"></div>
+
+<div id="veil" hidden></div>
+
+<script>
+/* ===================== English Porter stemmer ===================== */
+const stem=(function(){
+  const s2={ational:'ate',tional:'tion',enci:'ence',anci:'ance',izer:'ize',bli:'ble',alli:'al',entli:'ent',eli:'e',ousli:'ous',ization:'ize',ation:'ate',ator:'ate',alism:'al',iveness:'ive',fulness:'ful',ousness:'ous',aliti:'al',iviti:'ive',biliti:'ble',logi:'log'};
+  const s3={icate:'ic',ative:'',alize:'al',iciti:'ic',ical:'ic',ful:'',ness:''};
+  const c='[^aeiou]',v='[aeiouy]',C=c+'[^aeiouy]*',V=v+'[aeiou]*';
+  const mgr0=new RegExp('^('+C+')?'+V+C), meq1=new RegExp('^('+C+')?'+V+C+'('+V+')?$'),
+        mgr1=new RegExp('^('+C+')?'+V+C+V+C), sv=new RegExp('^('+C+')?'+v);
+  const S2=/^(.+?)(ational|tional|enci|anci|izer|bli|alli|entli|eli|ousli|ization|ation|ator|alism|iveness|fulness|ousness|aliti|iviti|biliti|logi)$/;
+  const S3=/^(.+?)(icate|ative|alize|iciti|ical|ful|ness)$/;
+  const S4=/^(.+?)(al|ance|ence|er|ic|able|ible|ant|ement|ment|ent|ou|ism|ate|iti|ous|ive|ize)$/;
+  const S4b=/^(.+?)(s|t)(ion)$/;
+  return function(w){
+    w=(w||'').toLowerCase(); if(w.length<3) return w;
+    let m,st,re,re2,fp;
+    if(w[0]==='y') w='Y'+w.slice(1);
+    re=/^(.+?)(ss|i)es$/; re2=/^(.+?)([^s])s$/;
+    if(re.test(w)) w=w.replace(re,'$1$2'); else if(re2.test(w)) w=w.replace(re2,'$1$2');
+    re=/^(.+?)eed$/; re2=/^(.+?)(ed|ing)$/;
+    if(re.test(w)){ m=re.exec(w); if(mgr0.test(m[1])) w=w.slice(0,-1); }
+    else if(re2.test(w)){ m=re2.exec(w); st=m[1];
+      if(sv.test(st)){ w=st; re2=/(at|bl|iz)$/; const r3=/([^aeiouylsz])\1$/, r4=new RegExp('^'+C+v+'[^aeiouwxy]$');
+        if(re2.test(w)) w+='e'; else if(r3.test(w)) w=w.slice(0,-1); else if(r4.test(w)) w+='e'; } }
+    re=/^(.+?)y$/; if(re.test(w)){ m=re.exec(w); if(sv.test(m[1])) w=m[1]+'i'; }
+    if(S2.test(w)){ m=S2.exec(w); if(mgr0.test(m[1])) w=m[1]+s2[m[2]]; }
+    if(S3.test(w)){ m=S3.exec(w); if(mgr0.test(m[1])) w=m[1]+s3[m[2]]; }
+    if(S4.test(w)){ m=S4.exec(w); if(mgr1.test(m[1])) w=m[1]; }
+    else if(S4b.test(w)){ m=S4b.exec(w); st=m[1]+m[2]; if(mgr1.test(st)) w=st; }
+    re=/^(.+?)e$/; if(re.test(w)){ m=re.exec(w); st=m[1]; const r4=new RegExp('^'+C+v+'[^aeiouwxy]$');
+      if(mgr1.test(st)||(meq1.test(st)&&!r4.test(st))) w=st; }
+    if(/ll$/.test(w)&&mgr1.test(w)) w=w.slice(0,-1);
+    if(w[0]==='Y') w='y'+w.slice(1);
+    return w;
+  };
+})();
+const STOP=new Set('the a an of to in on and or for with is are was were be been by at as it its that this these those you your will if he she they them his her their from but not into over under than then there here what which who whom when where how all any can could would should has have had do does did say says said after before about out up down off more most some such only also just very our we us my me i no nor so too per via new'.split(/\s+/));
+const tok=s=>(s.toLowerCase().match(/[a-z]+/g)||[]);
+
+/* ===================== data + index ===================== */
+const $=id=>document.getElementById(id);
+let DICT=[], INDEX=new Map(), NEWS=[], feedLabel='DEMO', queue=[];
+function buildIndex(){
+  INDEX=new Map();
+  DICT.forEach((e,idx)=>{
+    const words=tok(e.w).filter(x=>x.length>=3 && !STOP.has(x));
+    const stems=[...new Set(words.map(stem))].filter(s=>s.length>=3);
+    e._stems=stems;
+    stems.forEach(s=>{ if(!INDEX.has(s)) INDEX.set(s,[]); INDEX.get(s).push(idx); });
+  });
+}
+function match(item){
+  const toks=tok(item.title+' '+item.text).filter(x=>x.length>=3 && !STOP.has(x));
+  const ns=new Set(toks.map(stem)); const cand=new Map();
+  ns.forEach(s=>{ const a=INDEX.get(s); if(a) a.forEach(i=>cand.set(i,(cand.get(i)||0)+1)); });
+  let best=null,bs=-1;
+  cand.forEach((cnt,idx)=>{ const e=DICT[idx]; const need=e._stems.length; const full=cnt>=need;
+    if(need>1&&!full) return; let sc=(full?1000:0)+(need>1?400:0)+e.w.length*3+Math.random()*20;
+    if(sc>bs){bs=sc; best={idx,e};}});
+  return best;
+}
+
+/* ===================== generative ascii sigil ===================== */
+const SIGCH=' ··∙∙+×:◦▫';
+const PAL=['#ffffff','#d8faff','#ffd9f4','#dfffe6','#ffffff'];
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+let sigGrid=null, sigW=29, sigH=19;
+function makeSigil(word){
+  const W=sigW,H=sigH,half=Math.ceil(W/2);
+  const rnd=mulberry32(hashStr(word)||1); const g=[];
+  for(let y=0;y<H;y++){ g[y]=[];
+    for(let x=0;x<half;x++){
+      const cy=(y/(H-1))-0.5, cx=(x/(W-1))-0.5; const d=Math.sqrt(cx*cx+cy*cy);
+      const on=Math.hypot(cx/0.36,cy/0.48)<1 && rnd()>0.75;
+      g[y][x]= on ? {ch:1+Math.floor(rnd()*(SIGCH.length-1)), col:PAL[Math.floor(rnd()*PAL.length)]} : null;
+    }
+  }
+  sigGrid={g,W,H,half};
+}
+function drawSigil(){
+  if(!sigGrid) return; const {g,W,H,half}=sigGrid; let out='';
+  for(let y=0;y<H;y++){ let row=[];
+    for(let x=0;x<half;x++) row[x]=g[y][x];
+    for(let x=0;x<W-half;x++) row[half+x]=g[y][half-1-x];
+    for(let x=0;x<W;x++){ const c=row[x];
+      if(!c){ out+=' '; continue; }
+      // occasional flicker
+      const ch = (Math.random()<0.03)? SIGCH[1+Math.floor(Math.random()*(SIGCH.length-1))] : SIGCH[c.ch];
+      out+=`<span style="color:${c.col}">${ch}</span>`;
+    }
+    out+='\n';
+  }
+  $('sigil').innerHTML=out;
+}
+
+/* ===================== canvas FX: bubbles + digits + grid ===================== */
+const cv=$('fx'); const ctx=cv.getContext('2d'); let W=0,H=0,DPR=1;
+function resize(){ DPR=Math.min(2,window.devicePixelRatio||1); W=cv.width=innerWidth*DPR; H=cv.height=innerHeight*DPR;
+  cv.style.width=innerWidth+'px'; cv.style.height=innerHeight+'px'; placeNodes(); layoutHead(); }
+addEventListener('resize',resize);
+
+let nodes=[], bubbles=[], parts=[];
+function placeNodes(){
+  nodes=[]; const narrow=innerWidth<=760, cols=narrow?3:7, rows=narrow?6:5; const mx=W*(narrow?0.12:0.06), my=H*0.07, gw=(W-2*mx)/(cols-1), gh=(H-2*my)/(rows-1);
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+    if(Math.random()<0.25) continue;
+    const x=mx+c*gw+(Math.random()-.5)*gw*0.5, y=my+r*gh+(Math.random()-.5)*gh*0.5;
+    const dec=Math.random()<0.5;
+    nodes.push({x,y, dec, val:'', t:Math.floor(Math.random()*100), col: ['#35e6ff','#b39ddb','#ffd84a','#ff4fd8'][Math.floor(Math.random()*4)]});
+  }
+}
+function nodeVal(n){ return n.dec? ('0.'+String(Math.floor(Math.random()*1000)).padStart(3,'0'))
+                               : String(Math.floor(Math.random()*90)+10); }
+function spawnBubble(x,y,big){
+  if(bubbles.length>90) return;
+  const r0=big? 6:2;
+  bubbles.push({x: x??(Math.random()*W), y: y??(H*0.5+Math.random()*H*0.4),
+    r:r0, rMax:(big?34:10)+Math.random()*(big?30:16), vy:-(0.15+Math.random()*0.5)*DPR,
+    vx:(Math.random()-.5)*0.3*DPR, col:Math.random()<0.5?'#8080ff':(Math.random()<0.5?'#ff9be6':'#7ff6ff'),
+    grow:(big?0.5:0.22)*DPR, life:1});
+}
+function pop(b){
+  if(parts.length>300) return;
+  const n=6+Math.floor(Math.random()*6);
+  for(let i=0;i<n;i++){ const a=(i/n)*Math.PI*2;
+    parts.push({x:b.x,y:b.y, vx:Math.cos(a)*(0.6+Math.random()*1.2)*DPR, vy:Math.sin(a)*(0.6+Math.random()*1.2)*DPR,
+      life:1, col:b.col}); }
+}
+let spinAng=0, frame=0;
+function fxTick(){
+  frame++;
+  ctx.clearRect(0,0,W,H);
+  // fast cycling digits in soft, borderless drops
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font=(11*DPR)+'px "IBM Plex Mono", "DejaVu Sans Mono", monospace';
+  nodes.forEach(n=>{
+    n.t++; if(n.t%4===0 || !n.val) n.val=nodeVal(n);
+    const k=Math.abs(Math.sin(n.t*0.04));
+    ctx.save(); ctx.translate(n.x,n.y+Math.sin(frame/90+n.x/(160*DPR))*5*DPR); ctx.scale(2.1,1);
+    const gr=ctx.createRadialGradient(0,0,0,0,0,17*DPR);
+    gr.addColorStop(0,'rgba(12,8,30,.8)'); gr.addColorStop(.6,'rgba(30,22,62,.45)'); gr.addColorStop(1,'rgba(30,22,62,0)');
+    ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(0,0,17*DPR,0,Math.PI*2); ctx.fill(); ctx.restore();
+    ctx.globalAlpha=0.55+0.4*k; ctx.fillStyle=n.col; ctx.fillText(n.val, n.x, n.y+Math.sin(frame/90+n.x/(160*DPR))*5*DPR); ctx.globalAlpha=1;
+    if(Math.random()<0.012) spawnBubble(n.x+(Math.random()-.5)*40*DPR, n.y, false);
+  });
+  // bubbles: little normal-map spheres
+  bubbles.forEach(b=>{ b.r+=b.grow*.8; b.y+=b.vy*.75; b.x+=b.vx+Math.sin(frame/55+b.y/(90*DPR))*.35*DPR;
+    const a=Math.max(0,1-b.r/b.rMax);
+    ctx.globalAlpha=0.2+0.6*a; ctx.drawImage(ORB,b.x-b.r,b.y-b.r,b.r*2,b.r*2);
+    ctx.globalAlpha=0.2+0.3*a; ctx.strokeStyle=b.col; ctx.lineWidth=1*DPR;
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r+2*DPR,0,Math.PI*2); ctx.stroke();
+    ctx.globalAlpha=1;
+  });
+  bubbles=bubbles.filter(b=>{ if(b.r>=b.rMax){ pop(b); if(window.__sfx)__sfx.pop(); return false;} return b.y>-40; });
+  // pop particles
+  parts.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.vx*=0.94; p.vy*=0.94; p.life-=0.045;
+    ctx.globalAlpha=Math.max(0,p.life); ctx.fillStyle=p.col;
+    ctx.fillRect(p.x-2*DPR,p.y-2*DPR,4*DPR,4*DPR); ctx.globalAlpha=1; });
+  parts=parts.filter(p=>p.life>0);
+  // spinning loader glyph (always searching)
+  if(frame%5===0){ const S='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'; const el=$('spin'); if(el) el.textContent=S[(frame/5|0)%S.length]; }
+  // silk motion of the background and panels
+  silkTick(performance.now());
+  // real UV head + the searching ring around it
+  const hy=headTick(performance.now());
+  spinAng+=0.008;
+  ctx.save(); ctx.translate((headPos.x+hy.x)*DPR,(headPos.y+hy.y)*DPR); ctx.rotate(spinAng);
+  const R=headPos.h*0.52*DPR;
+  ctx.strokeStyle='rgba(179,157,219,.24)'; ctx.lineWidth=DPR; ctx.setLineDash([2*DPR,9*DPR]);
+  ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+  ['#35e6ff','#ff4fd8','#ffd84a'].forEach((c,i)=>{ const a=i*Math.PI*2/3; ctx.fillStyle=c;
+    ctx.beginPath(); ctx.arc(Math.cos(a)*R,Math.sin(a)*R,3.5*DPR,0,Math.PI*2); ctx.fill(); });
+  ctx.restore();
+  requestAnimationFrame(fxTick);
+}
+
+
+/* ===================== procedural textures (generated once) ===================== */
+function vnoise(seed){
+  const r=mulberry32(seed), N=256, t=new Float32Array(N*N); for(let i=0;i<t.length;i++) t[i]=r();
+  const at=(x,y)=>t[(y&255)*N+(x&255)], sm=v=>v*v*(3-2*v);
+  return (x,y)=>{ const xi=Math.floor(x), yi=Math.floor(y), u=sm(x-xi), v=sm(y-yi);
+    const a=at(xi,yi)+(at(xi+1,yi)-at(xi,yi))*u, b=at(xi,yi+1)+(at(xi+1,yi+1)-at(xi,yi+1))*u; return a+(b-a)*v; };
+}
+const mkCanvas=(w,h)=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; };
+const gauss=(x,y,cx,cy,sx,sy)=>Math.exp(-(((x-cx)/sx)**2+((y-cy)/sy)**2));
+/* per pixel: height -> finite-difference normal -> shade(nx,ny,nz,x,y) = [r,g,b,a] */
+function paintHeight(w,h,height,strength,shade){
+  const c=mkCanvas(w,h), g=c.getContext('2d'), im=g.createImageData(w,h), d=im.data, hs=new Float32Array((w+2)*(h+2));
+  for(let y=-1;y<=h;y++) for(let x=-1;x<=w;x++) hs[(y+1)*(w+2)+x+1]=height(x,y);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const k=(y+1)*(w+2)+x+1;
+    const nx=(hs[k-1]-hs[k+1])*strength, ny=(hs[k-w-2]-hs[k+w+2])*strength, l=Math.hypot(nx,ny,1);
+    const px=shade(nx/l,-ny/l,1/l,x,y), i=(y*w+x)*4;
+    d[i]=px[0]; d[i+1]=px[1]; d[i+2]=px[2]; d[i+3]=px.length>3?px[3]:255;
+  }
+  g.putImageData(im,0,0); return c;
+}
+const enc=v=>Math.max(0,Math.min(255,(0.5+0.5*v)*255));
+/* sculpted relief: soft folds, creases and a few pressed-in forms */
+const TEX_NORMAL=(function(){
+  const n=vnoise(71), n2=vnoise(12);
+  return paintHeight(560,380,(x,y)=>{
+    const wx=x+60*n(x/90,y/90), wy=y+60*n(x/90+40,y/90+40);
+    let h=16*n(wx/70,wy/70)+4*n2(wx/22,wy/22)+0.5*n2(x/4,y/4);
+    h+=7*Math.pow(1-Math.abs(2*n(wx/48+9,wy/48+9)-1),6);
+    const ring=(cx,cy,r,a)=>a*Math.exp(-(((Math.hypot(x-cx,y-cy)-r)/5)**2));
+    h+=ring(64,72,34,6)+ring(64,72,16,5)+ring(496,308,46,7)+ring(496,308,22,4);
+    h+=14*gauss(x,y,500,66,30,52)-9*gauss(x,y,478,58,12,8)-9*gauss(x,y,524,58,12,8)+12*gauss(x,y,76,320,54,18);
+    return h;
+  },0.42,(nx,ny,nz)=>[enc(nx),enc(ny),enc(nz)]);
+})();
+/* skin: subcutaneous blotches, pores and veins, lit with a wet specular */
+const TEX_FLESH=(function(){
+  const n=vnoise(5), n2=vnoise(99), n3=vnoise(31);
+  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t), st=(a,b,v)=>{ const t=Math.max(0,Math.min(1,(v-a)/(b-a))); return t*t*(3-2*t); };
+  return paintHeight(400,400,(x,y)=>10*n(x/55,y/55)+3.5*n2(x/17,y/17)+1.3*n3(x/5,y/5)+0.6*n2(x/2.2,y/2.2),0.55,(nx,ny,nz,x,y)=>{
+    const wx=x+40*n2(x/45,y/45), wy=y+40*n3(x/45,y/45);
+    let c=[156,70,58];
+    c=mix(c,[196,110,90],st(.45,.8,n(wx/80+3,wy/80+3)));   // pale dermis
+    c=mix(c,[138,28,36],st(.5,.78,n2(wx/48+7,wy/48+7)));   // raw red
+    c=mix(c,[96,46,30],st(.55,.82,n3(wx/62+11,wy/62+11))); // brown
+    c=mix(c,[86,36,76],st(.62,.85,n(wx/36+20,wy/36+20)));  // livid
+    c=mix(c,[78,20,52],Math.pow(1-Math.abs(2*n2(wx/34+50,wy/34+50)-1),14)*.7); // veins
+    const l=Math.max(0,-nx*.45+ny*.55+nz*.7), spec=Math.pow(Math.max(0,-nx*.32+ny*.42+nz*.85),38), k=.42+.68*l;
+    return [c[0]*k+spec*120, c[1]*k+spec*92, c[2]*k+spec*84];
+  });
+})();
+/* normal-map sphere (bubbles, start screen) */
+const ORB=(function(){
+  const s=124, c=mkCanvas(s,s), g=c.getContext('2d'), im=g.createImageData(s,s), d=im.data;
+  for(let y=0;y<s;y++) for(let x=0;x<s;x++){
+    const nx=(x+.5)/s*2-1, ny=1-(y+.5)/s*2, r=nx*nx+ny*ny, i=(y*s+x)*4; if(r>1) continue;
+    d[i]=enc(nx); d[i+1]=enc(ny); d[i+2]=enc(Math.sqrt(1-r)); d[i+3]=Math.min(255,(1-r)*s*9);
+  }
+  g.putImageData(im,0,0); return c;
+})();
+
+/* ===================== the head: a slow float, rarely a soft loss of focus ===================== */
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function headTick(t){
+  const x=calm?0:Math.sin(t/4100)*11+Math.sin(t/1900)*3, y=calm?0:Math.sin(t/2700)*10;
+  const blur=calm?0:Math.pow(Math.max(0,Math.sin(t/2900)),24)*1.6;
+  const el=$('head');
+  el.style.transform=`translate(${x.toFixed(2)}px,${y.toFixed(2)}px) rotate(${(calm?0:Math.sin(t/5200)*1.6).toFixed(2)}deg) skew(${(calm?0:Math.sin(t/3300)*.9).toFixed(3)}deg) scale(${(1+(calm?0:.012*Math.sin(t/3900))).toFixed(4)})`;
+  const f=blur>.15?`blur(${blur.toFixed(1)}px)`:'none'; if(el.style.filter!==f) el.style.filter=f;
+  return {x,y};
+}
+/* head size and place: high on the page; on phones, above the news */
+let headPos={x:0,y:0,h:400};
+function layoutHead(maxH){
+  const vw=innerWidth, vh=innerHeight; let h,y;
+  if(vw>760){ const gap=vw-60-Math.min(450,vw*.31)-Math.min(470,vw*.32);
+    h=Math.max(200,Math.min(500,vh*.56,gap*1.15)); y=h/2+6; }
+  else { h=Math.max(110,Math.min(vw*.68,vh*.34,maxH||1e4)); y=h/2+2; }
+  headPos={x:vw/2,y,h};
+  document.documentElement.style.setProperty('--hh',h+'px'); $('oracle').style.top=y+'px';
+}
+
+/* soft organic outline filled with skin (news) or sculpted normal map (dream book) */
+function paintIsle(cv){
+  const host=cv.parentElement, w=host.offsetWidth, h=host.offsetHeight; if(!w||!h) return;
+  const flesh=cv.dataset.isle==='flesh', M=48, dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=(w+2*M)*dpr; cv.height=(h+2*M)*dpr;
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,M*dpr,M*dpr);
+  /* a swollen superellipse with two slow waves, always outside the text box */
+  const ph=flesh?1.3:4.1, pts=[], N=72, pow=v=>Math.sign(v)*Math.pow(Math.abs(v),.28);
+  for(let i=0;i<N;i++){ const a=i/N*Math.PI*2, o=9+5.5*Math.sin(a*3+ph)+3.5*Math.sin(a*5+ph*2.3);
+    pts.push([w/2+pow(Math.cos(a))*(w/2+o), h/2+pow(Math.sin(a))*(h/2+o)]); }
+  const mid=i=>[(pts[i%N][0]+pts[(i+1)%N][0])/2,(pts[i%N][1]+pts[(i+1)%N][1])/2];
+  const path=c=>{ c.beginPath(); c.moveTo(...mid(N-1)); for(let i=0;i<N;i++) c.quadraticCurveTo(pts[i][0],pts[i][1],...mid(i)); c.closePath(); };
+  /* outer glow is baked in, so the swaying layer stays cheap */
+  g.save(); g.shadowColor=flesh?'rgba(255,90,70,.5)':'rgba(118,100,255,.95)'; g.shadowBlur=(flesh?22:28)*dpr;
+  g.fillStyle=flesh?'#5a1c18':'#241a70'; path(g); g.fill(); if(!flesh) g.fill(); g.restore();
+  g.save(); path(g); g.clip();
+  const tex=flesh?TEX_FLESH:TEX_NORMAL, s=Math.max((w+2*M)/tex.width,(h+2*M)/tex.height);
+  g.drawImage(tex,-M,-M,tex.width*s,tex.height*s);
+  /* calm the middle so the text reads; the rim keeps the full colour */
+  const v=flesh?'40,4,4':'14,8,66';
+  g.save(); g.translate(w/2,h/2); g.scale(w/2,h/2);
+  const rg=g.createRadialGradient(0,0,0,0,0,1.42);
+  rg.addColorStop(0,`rgba(${v},${flesh?.66:.82})`); rg.addColorStop(.64,`rgba(${v},${flesh?.58:.72})`); rg.addColorStop(1,`rgba(${v},0)`);
+  g.fillStyle=rg; g.fillRect(-1.3,-1.3,2.6,2.6); g.restore();
+  /* rounded rim light instead of a frame line */
+  g.filter='blur('+(5*dpr)+'px)'; g.lineWidth=12; g.strokeStyle=flesh?'rgba(255,150,130,.5)':'rgba(150,140,255,.85)'; path(g); g.stroke(); g.filter='none';
+  g.restore();
+}
+const paintIsles=()=>document.querySelectorAll('canvas.isle').forEach(paintIsle);
+
+/* ===================== silk: everything drifts like cloth in a light wind ===================== */
+let sway={news:{x:0,y:0},prophecy:{x:0,y:0}};
+/* warm smoky light and a few broad folds, painted tiny so the upscale keeps them soft */
+function drawHaze(t){
+  const c=$('haze'), w=Math.ceil(innerWidth/6), h=Math.ceil(innerHeight/6);
+  if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
+  const g=c.getContext('2d'); g.clearRect(0,0,w,h); g.globalCompositeOperation='screen';
+  [['255,190,130',.24,.3,.12,.55,0],['215,110,130',.17,.78,.5,.5,2.2],['120,100,230',.17,.2,.85,.55,4.1]].forEach(([col,a,x,y,r,ph])=>{
+    const X=w*(x+.07*Math.sin(t/11000+ph)), Y=h*(y+.06*Math.cos(t/13000+ph)), R=Math.max(w,h)*r;
+    const gr=g.createRadialGradient(X,Y,0,X,Y,R); gr.addColorStop(0,`rgba(${col},${a})`); gr.addColorStop(1,`rgba(${col},0)`);
+    g.fillStyle=gr; g.fillRect(0,0,w,h); });
+  for(let i=0;i<4;i++){
+    const base=h*(.12+i*.25), amp=h*.07, thick=h*(.11+.03*Math.sin(t/7000+i));
+    const wave=(x,o)=>base+amp*Math.sin(x/w*5+t/(5200+i*700)+i*1.9+o)+amp*.45*Math.sin(x/w*11-t/3900+i+o*2);
+    const gr=g.createLinearGradient(0,base-thick,0,base+thick*1.6);
+    gr.addColorStop(0,'rgba(255,232,210,0)'); gr.addColorStop(.45,'rgba(255,232,210,.085)'); gr.addColorStop(1,'rgba(255,200,190,0)');
+    g.fillStyle=gr; g.beginPath(); g.moveTo(0,wave(0,0));
+    for(let x=0;x<=w+4;x+=4) g.lineTo(x,wave(x,0));
+    for(let x=w+4;x>=0;x-=4) g.lineTo(x,wave(x,.9)+thick);
+    g.closePath(); g.fill();
+  }
+  g.globalCompositeOperation='source-over';
+}
+/* the unwrapped body ripples: the sheet is redrawn in narrow strips riding two slow waves */
+function drawFlesh(t){
+  const img=document.querySelector('#uvsheet img'), c=$('flesh'), w=innerWidth, h=innerHeight;
+  if(!img.complete||!img.naturalWidth) return;
+  if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
+  const g=c.getContext('2d'); g.clearRect(0,0,w,h);
+  const iw=img.naturalWidth, ih=img.naturalHeight, k=Math.min(w/iw,h/ih)*.97, dw=iw*k, dh=ih*k, x0=(w-dw)/2, y0=(h-dh)/2;
+  const step=6, A=calm?0:Math.min(16,h*.018);
+  for(let x=0;x<dw;x+=step){
+    const u=x/dw, a=u*7-t/3400, sw=Math.min(step,dw-x);
+    const dy=A*(Math.sin(a)+.45*Math.sin(u*15-t/2300)), stretch=1+(calm?0:.014*Math.cos(a));
+    g.drawImage(img, x/k, 0, sw/k, ih, x0+x, y0+dy-dh*(stretch-1)/2, sw+.6, dh*stretch);
+  }
+}
+/* panels sway a few pixels, their skins breathe; the text stays level and the thread follows */
+function silkTick(t){
+  if(frame%2===0 || !$('flesh').dataset.on){ drawFlesh(t); if($('flesh').width>300) $('flesh').dataset.on=1; }
+  if(frame%3===0) drawHaze(calm?0:t);
+  if(calm) return;
+  const amp=isNarrow()?.5:1;
+  [['news',0],['prophecy',2.6]].forEach(([id,ph])=>{
+    const el=$(id), s=sway[id];
+    s.x=amp*5*Math.sin(t/3700+ph); s.y=amp*(6*Math.sin(t/2900+ph*1.7)+2*Math.sin(t/1700+ph));
+    el.style.translate=`${s.x.toFixed(2)}px ${s.y.toFixed(2)}px`;
+    el.querySelector('.isle').style.transform=`skew(${(.7*Math.sin(t/3100+ph)).toFixed(3)}deg,${(.45*Math.sin(t/2500+ph)).toFixed(3)}deg) scale(${(1+.012*Math.sin(t/2100+ph)).toFixed(4)},${(1+.018*Math.sin(t/2600+ph+1)).toFixed(4)})`;
+  });
+  drawCable();
+}
+
+/* ===================== window layout: instant "cut" teleport + one thread from the circled word ===================== */
+const isNarrow=()=>innerWidth<=760;
+/* shrink the ONE shared type size (news and prophecy alike) until both nodes fit */
+function fitScene(){
+  const R=document.documentElement, P=$('prophecy'), N=$('news');
+  R.style.removeProperty('--fs'); let fs=parseFloat(getComputedStyle(R).getPropertyValue('--fs'));
+  const tooTall=()=>isNarrow()? N.offsetHeight+P.offsetHeight+160>innerHeight : Math.max(N.offsetHeight,P.offsetHeight)+56>innerHeight;
+  while(fs>10 && tooTall()){ fs-=.5; R.style.setProperty('--fs',fs+'px'); }
+}
+function placeWindows(){
+  const P=$('prophecy'), N=$('news'); const vw=innerWidth, vh=innerHeight;
+  const set=(el,x,y)=>{ el.style.left=Math.round(x)+'px'; el.style.top=Math.round(y)+'px'; };
+  const pw=P.offsetWidth, ph=P.offsetHeight, nw=N.offsetWidth, nh=N.offsetHeight;
+  if(isNarrow()){ /* head, news, prophecy: one column, read downwards */
+    layoutHead(vh-nh-ph-30);
+    const last=vh-ph-12, ny=Math.max(8,Math.min(last-nh-30, headPos.h*.9));
+    const py=Math.min(last, ny+nh+Math.max(30,Math.min(120,(last-ny-nh)*.6)));
+    set(N,(vw-nw)/2,ny); set(P,(vw-pw)/2,py); return;
+  }
+  /* wide: always news on the left, dream book on the right, both a step below the face */
+  layoutHead();
+  const side=Math.max(26,vw*.035), fit=(c,h)=>Math.max(24,Math.min(vh-h-28,c-h/2));
+  set(N,side,fit(vh*.54,nh)); set(P,vw-pw-side,fit(vh*.62,ph));
+}
+/* the circled word and the single seam: word -> gap under its line -> margin of the news island -> prophecy */
+let hitEl=null;
+function drawCable(){
+  if(!hitEl) return;
+  const N=$('news'), P=$('prophecy'), w=hitEl.getBoundingClientRect();
+  const box=el=>{ const s=sway[el.id], l=el.offsetLeft+s.x, t=el.offsetTop+s.y; return {l,t,r:l+el.offsetWidth,b:t+el.offsetHeight}; };
+  const n=box(N), p=box(P), cx=w.left+w.width/2, cy=w.top+w.height/2, rx=w.width/2+3, ry=w.height/2+2;
+  $('cb-ring').setAttribute('d',`M${cx-rx} ${cy+1} C${cx-rx} ${cy-ry*1.35} ${cx+rx} ${cy-ry*1.35} ${cx+rx} ${cy} C${cx+rx} ${cy+ry*1.35} ${cx-rx} ${cy+ry*1.35} ${cx-rx} ${cy-3}`);
+  const side=p.l>n.r-20? 1 : p.r<n.l+20? -1 : 0;                 // prophecy right, left or below
+  const d=side||((p.l+p.r)/2>cx?1:-1);
+  const gy=cy+ry+1, sx=cx+d*rx*0.55, mx=d>0? n.r-7 : n.l+7;      // line gap and side margin
+  let path=`M${sx} ${cy+ry*0.85} Q${sx+d*3} ${gy} ${sx+d*9} ${gy} L${mx-d*6} ${gy}`, end;
+  if(side){
+    end=[side>0?p.l:p.r, Math.max(p.t+30,Math.min(p.b-30,gy))];
+    const k=Math.max(30,Math.abs(end[0]-mx)*0.55);
+    path+=` C${mx+side*k} ${gy} ${end[0]-side*k} ${end[1]} ${end[0]} ${end[1]}`;
+  } else {
+    const down=Math.max(gy+8,n.b-6); end=[Math.max(p.l+30,Math.min(p.r-30,mx)), p.t];
+    const k=Math.max(20,(end[1]-down)*0.6);
+    path+=` Q${mx} ${gy} ${mx} ${gy+7} L${mx} ${down} C${mx} ${down+k} ${end[0]} ${end[1]-k} ${end[0]} ${end[1]}`;
+  }
+  ['cb-glow','cb-line','cb-flow'].forEach(id=>$(id).setAttribute('d',path));
+  $('cb-b').setAttribute('cx',end[0]); $('cb-b').setAttribute('cy',end[1]);
+  $('cb-bi').setAttribute('x',end[0]-3); $('cb-bi').setAttribute('y',end[1]-3);
+}
+/* pick the one trigger word (prefer the body of the story) and make sure it is on screen */
+function pickHit(){
+  const el=document.querySelector('#news-text .hit')||document.querySelector('#news-title .hit');
+  [$('news-title'),$('news-text')].forEach(b=>b.scrollTop=0);
+  if(el){ el.classList.add('main'); const b=el.parentElement;
+    const lh=parseFloat(getComputedStyle(b).lineHeight); // scroll by whole lines so none is cut in half
+    if(el.offsetTop+el.offsetHeight>b.clientHeight) b.scrollTop=(Math.floor(el.offsetTop/lh)-1)*lh; }
+  return el;
+}
+addEventListener('resize',()=>{ fitScene(); placeWindows(); paintIsles(); drawCable(); });
+
+/* ===================== reveal ===================== */
+function highlight(text, stems){ return text.replace(/[A-Za-z]+/g, w=> stems.includes(stem(w))? `<span class="hit">${w}</span>` : w); }
+const pad=n=>String(n).padStart(2,'0');
+function shortInterp(t){
+  let parts=(t.match(/[^.!?]+[.!?]+/g)||[t]).map(s=>s.trim()).filter(Boolean);
+  let start=parts.length>2?Math.floor(Math.random()*(parts.length-1)):0;
+  let pick=parts.slice(start,start+2).join(' ');
+  pick=pick.replace(/^To (dream|see|imagine|behold|think|feel|be|have|hear)\b[^,.]*,\s*/i,'');
+  return pick.charAt(0).toUpperCase()+pick.slice(1);
+}
+let timers=[];
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+function reveal(item,m){
+  const e=m.e;
+  timers.forEach(clearTimeout); timers=[];
+  // cut: drop the previous scene
+  const P=$('prophecy'), card=$('news'), cable=$('cable');
+  P.classList.remove('open'); P.classList.add('wait'); cable.setAttribute('class',''); card.classList.remove('on');
+  // 1) the news island with its source and time
+  const now=new Date();
+  $('news-dt').textContent=feedLabel+' · '+pad(now.getDate())+'.'+pad(now.getMonth()+1)+' '+pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
+  $('news-rubric').textContent=item.rubric||'FEED';
+  $('news-title').innerHTML=highlight(item.title, e._stems);
+  $('news-text').innerHTML=highlight(item.text, e._stems);
+  // prophecy text is prepared while the window is still closed
+  $('ptail').innerHTML=` <span class="kw">${e.w.toLowerCase()}</span> — ${shortInterp(e.t)}`;
+  hitEl=pickHit(); fitScene(); hitEl=pickHit(); // second pass re-scrolls to the word at the final size
+  placeWindows();
+  paintIsles(); card.classList.add('on'); drawCable();
+  makeSigil(e.w);
+  // 2) circle the trigger word
+  later(()=>{ drawCable(); cable.setAttribute('class','on ringed'); if(hitEl) hitEl.classList.add('lit'); },1800);
+  // 3) thread from the word
+  later(()=>{ drawCable(); cable.classList.add('linked'); },2800);
+  // 4) the prophecy fades in, whole
+  later(()=>{ P.classList.remove('wait'); P.classList.add('open');
+    const cx=W*0.5, cy=H*0.6; for(let i=0;i<8;i++) spawnBubble(cx+(Math.random()-.5)*200*DPR, cy+(Math.random()-.3)*120*DPR, true);
+    if(window.__sfx) __sfx.chime(); },3500);
+  // 5) hold long enough to read both (by word count), then fade everything and go on
+  const words=($('news-title').textContent+' '+$('news-text').textContent+' '+P.querySelector('.ptext').textContent).trim().split(/\s+/).length;
+  const hold=Math.max(18000,Math.min(34000,words*360));
+  later(()=>{ card.classList.remove('on'); P.classList.add('wait'); cable.classList.remove('on'); },3500+1800+hold);
+  later(nextProphecy,3500+1800+hold+1200);
+}
+
+/* ===================== scan loop ===================== */
+let running=false;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function nextProphecy(){
+  if(!NEWS.length) return;
+  if(!queue.length) queue=shuffle(NEWS.slice());
+  // find next item that matches
+  for(let tries=0; tries<NEWS.length; tries++){
+    if(!queue.length) queue=shuffle(NEWS.slice());
+    const item=queue.shift(); const m=match(item);
+    if(m){ reveal(item,m); return; }
+  }
+}
+
+/* ===================== live feed (best effort; blocked under artifact CSP) ===================== */
+async function tryLive(){
+  const FEED='https://feeds.bbci.co.uk/news/rss.xml';
+  const PROX=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+              u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
+  for(const p of PROX){ try{
+    const r=await fetch(p(FEED),{signal:AbortSignal.timeout(7000)}); if(!r.ok) continue;
+    const xml=new DOMParser().parseFromString(await r.text(),'text/xml');
+    const items=[...xml.querySelectorAll('item')].slice(0,40).map(it=>({
+      rubric:(it.querySelector('category')?.textContent||'BBC').toUpperCase(),
+      title:(it.querySelector('title')?.textContent||'').trim(),
+      text:(it.querySelector('description')?.textContent||'').replace(/<[^>]+>/g,'').trim()
+    })).filter(x=>x.title);
+    if(items.length>=3) return items;
+  }catch(e){} }
+  return null;
+}
+
+/* ===================== audio (Web Audio, procedural) ===================== */
+function initAudio(){
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
+  const ac=new AC(); const master=ac.createGain(); master.gain.value=0.22; master.connect(ac.destination);
+  // ambient drone
+  const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=520; lp.connect(master);
+  [55,55.4,82.5].forEach(f=>{ const o=ac.createOscillator(); o.type='sawtooth'; o.frequency.value=f;
+    const g=ac.createGain(); g.gain.value=0.12; o.connect(g); g.connect(lp); o.start();
+    const lfo=ac.createOscillator(); lfo.frequency.value=0.07+Math.random()*0.1; const lg=ac.createGain(); lg.gain.value=0.05;
+    lfo.connect(lg); lg.connect(g.gain); lfo.start(); });
+  let lastPop=0;
+  function pop(){ const now=ac.currentTime; if(now-lastPop<0.04) return; lastPop=now;
+    const o=ac.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(600+Math.random()*700,now);
+    o.frequency.exponentialRampToValueAtTime(180,now+0.12);
+    const g=ac.createGain(); g.gain.setValueAtTime(0.14,now); g.gain.exponentialRampToValueAtTime(0.001,now+0.14);
+    o.connect(g); g.connect(master); o.start(now); o.stop(now+0.16); }
+  function chime(){ const now=ac.currentTime; [523.25,659.25,783.99,1046.5].forEach((f,i)=>{
+    const o=ac.createOscillator(); o.type='triangle'; o.frequency.value=f;
+    const g=ac.createGain(); const t=now+i*0.07; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.12,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.001,t+0.9); o.connect(g); g.connect(master); o.start(t); o.stop(t+1); }); }
+  return {ac,pop,chime};
+}
+
+/* ===================== boot ===================== */
+async function load(){
+  DICT=await (await fetch('sonnik_en.json')).json(); buildIndex();
+  // 1) news_en.json built by the Action (may 404)  2) live BBC via CORS proxy  3) demo fallback
+  try{ const r=await fetch('news_en.json'); if(r.ok){ const a=await r.json(); if(Array.isArray(a)&&a.length>=3){ NEWS=a; feedLabel='BBC·LIVE'; return; } } }catch(e){}
+  let live=await tryLive();
+  if(live){ NEWS=live; feedLabel='BBC·LIVE'; }
+  else { NEWS=await (await fetch('news_en_fallback.json')).json(); feedLabel='DEMO·FEED'; }
+}
+function start(){
+  if(running) return; running=true;
+  nextProphecy();
+}
+resize(); requestAnimationFrame(fxTick);
+load().then(start);
+/* no cover: sound unlocks quietly on the first tap / click / key anywhere */
+const UNLOCK=['pointerdown','keydown','touchend'];
+function unlock(){ UNLOCK.forEach(e=>document.removeEventListener(e,unlock));
+  try{ window.__sfx=initAudio(); if(window.__sfx) __sfx.ac.resume(); }catch(e){} }
+UNLOCK.forEach(e=>document.addEventListener(e,unlock));
+if(document.fonts) document.fonts.ready.then(()=>{ fitScene(); placeWindows(); paintIsles(); drawCable(); });
+</script>
+</body>
+</html>
