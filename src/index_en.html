@@ -83,9 +83,6 @@
   .hit.main.lit{color:var(--gold)}
   /* side room so the clipped news columns do not shave the swelling word */
   .n-news .ntitle, .n-news .ntext{margin-left:-10px; margin-right:-10px; padding-left:10px; padding-right:10px}
-  /* the rising sparks: above the windows, so the stream is seen leaving the word */
-  #flow{position:absolute; inset:0; width:100%; height:100%; z-index:34; pointer-events:none}
-
   /* the globe belongs to the news window: it fades and drifts with it */
   .globe{position:absolute; width:250px; height:166px; pointer-events:none}
 
@@ -129,7 +126,6 @@
 <div id="stage">
   <canvas id="parts" aria-hidden="true"></canvas>
   <canvas id="fx"></canvas>
-  <canvas id="flow" aria-hidden="true"></canvas>
 
   <svg id="cable" class="cable" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs><filter id="cbblur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs>
@@ -215,16 +211,22 @@ function buildIndex(){
     const words=tok(e.w).filter(x=>x.length>=3 && !STOP.has(x));
     const stems=[...new Set(words.map(stem))].filter(s=>s.length>=3);
     e._stems=stems;
+    // "New Year" shrinks to the one stem "year": such a key counts only when the phrase is really there
+    const all=tok(e.w);
+    e._phrase=all.length>1&&stems.length===1? all.map(stem).join(' ') : '';
     stems.forEach(s=>{ if(!INDEX.has(s)) INDEX.set(s,[]); INDEX.get(s).push(idx); });
   });
 }
 function match(item){
   const toks=tok(item.title+' '+item.text).filter(x=>x.length>=3 && !STOP.has(x));
   const ns=new Set(toks.map(stem)); const cand=new Map();
+  const seq=' '+tok(item.title+' . '+item.text).map(stem).join(' ')+' ';
   ns.forEach(s=>{ const a=INDEX.get(s); if(a) a.forEach(i=>cand.set(i,(cand.get(i)||0)+1)); });
   let best=null,bs=-1;
   cand.forEach((cnt,idx)=>{ const e=DICT[idx]; const need=e._stems.length; const full=cnt>=need;
-    if(need>1&&!full) return; let sc=(full?1000:0)+(need>1?400:0)+e.w.length*3+Math.random()*20;
+    if(need>1&&!full) return; if(e._phrase&&!seq.includes(' '+e._phrase+' ')) return;
+    const len=e._phrase? e._stems[0].length : e.w.length; // a shrunken key scores as its one word
+    let sc=(full?1000:0)+(need>1?400:0)+len*3+Math.random()*20;
     if(sc>bs){bs=sc; best={idx,e};}});
   return best;
 }
@@ -323,7 +325,6 @@ function fxTick(){
   if(frame%2===0) globeTick(performance.now());
   silkTick(performance.now());
   pulseTick(performance.now());
-  flowTick(performance.now());
   // real UV head + the searching ring around it
   const hy=headTick(performance.now());
   spinAng+=0.008;
@@ -338,7 +339,7 @@ function fxTick(){
 }
 
 
-/* ===================== the found word: one shared beat + a stream of small sparks rising from it ===================== */
+/* ===================== the found word: one shared beat ===================== */
 function pulseTick(t){
   const k=Math.pow(.5-.5*Math.cos(t/1600*Math.PI*2),1.4);       // 0..1, every 1.6 s
   // long words swell less (at most ~4px a side), so they never run into their neighbours
@@ -352,35 +353,6 @@ function pulseTick(t){
     ring.style.opacity=(.7+.3*k).toFixed(2);
   } else { ring.removeAttribute('transform'); ring.style.opacity=''; }
 }
-const FLOW_MAX=260;                       // hard cap, whatever happens
-let flow=[], flowFrom=0, flowUntil=0, flowLast=0, flowDue=0, flowDrawn=false;
-function startFlow(){ if(calm) return; flowFrom=performance.now(); flowUntil=flowFrom+5200; flowDue=36; } // a first puff, then a stream
-function stopFlow(){ flowUntil=0; flowDue=0; }  // sparks already in the air finish their fade
-function flowTick(t){
-  const dt=Math.min(.05,(t-flowLast)/1000)||0; flowLast=t;
-  const c=$('flow'), vw=innerWidth, vh=innerHeight, d=Math.min(1.5,window.devicePixelRatio||1);
-  if(c.width!==Math.round(vw*d)||c.height!==Math.round(vh*d)){ c.width=Math.round(vw*d); c.height=Math.round(vh*d); }
-  if(t<flowUntil && hitEl && hitEl.isConnected){
-    const r=hitEl.getBoundingClientRect(), left=(flowUntil-t)/(flowUntil-flowFrom);
-    flowDue+=dt*(18+62*left);             // thins out toward the end
-    for(;flowDue>=1;flowDue--){ if(flow.length>=FLOW_MAX) continue;
-      const tone=Math.random();
-      flow.push({x:r.left+Math.random()*r.width, y:r.top+Math.random()*r.height*.6,
-        vx:(Math.random()-.5)*26, vy:-(45+Math.random()*120), age:0, life:2.6+Math.random()*3.2,
-        s:1.3+Math.random()*1.9, ph:Math.random()*6.28,
-        col:tone<.6?'#ffd84a':tone<.85?'#eafcff':'#7f8fbf'});
-    }
-  }
-  if(!flow.length && !flowDrawn) return;
-  const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,vw,vh);
-  const drag=Math.pow(.72,dt);
-  flow=flow.filter(p=>{ p.age+=dt; if(p.age>=p.life || p.y<-8) return false;
-    p.vy*=drag; p.vx*=drag; p.x+=(p.vx+Math.sin(p.age*1.7+p.ph)*9)*dt; p.y+=p.vy*dt;
-    g.globalAlpha=.85*Math.min(1,p.age*5)*Math.pow(1-p.age/p.life,1.3); g.fillStyle=p.col;
-    g.fillRect(p.x,p.y,p.s,p.s); return true; });
-  g.globalAlpha=1; flowDrawn=flow.length>0;
-}
-
 /* ===================== newsroom globe: keyed backdrop (assets/globe.png), turning earth, orbits ===================== */
 const GLOBE_IMG=new Image(); GLOBE_IMG.src='assets/globe.png';
 let globeBack=null, globeDisc=null;
@@ -648,12 +620,59 @@ addEventListener('resize',()=>{ fitScene(); placeWindows(true); drawCable(); });
 /* ===================== reveal ===================== */
 function highlight(text, stems){ return text.replace(/[A-Za-z]+/g, w=> stems.includes(stem(w))? `<span class="hit">${w}</span>` : w); }
 const pad=n=>String(n).padStart(2,'0');
-function shortInterp(t){
-  let parts=(t.match(/[^.!?]+[.!?]+/g)||[t]).map(s=>s.trim()).filter(Boolean);
-  let start=parts.length>2?Math.floor(Math.random()*(parts.length-1)):0;
-  let pick=parts.slice(start,start+2).join(' ');
-  pick=pick.replace(/^To (dream|see|imagine|behold|think|feel|be|have|hear)\b[^,.]*,\s*/i,'');
-  return pick.charAt(0).toUpperCase()+pick.slice(1);
+/* "If you dreamed about {word} — {meaning}", both taken from Miller's own sentences */
+const STRONG="(?:denotes?|foretells?|signifies|signify|indicates?|implies|imply|portends?|betokens?|prognosticates?|augurs?|forebodes?|presages?|foreshows?|foreshadows?|is indicative of|is prognostic of|is an? (?:[a-z]+ )?(?:sign|omen|foreboding|forewarning|warning|token) (?:of|that))";
+const WEAK="(?:means|predicts|warns|suggests|shows|omens|augurs|augers|signals|heralds|bespeaks|forbodes|dicates|insures|brings|represents|purports|promises|demands)"; // ordinary verbs too: only right after the comma
+const MARK=new RegExp('\\b(?:(?:may|might|will|usually|generally|also|often|always) )?'+STRONG+'\\b|,\\s*(?:it |this )?'+WEAK+'\\b','i');
+const sentences=t=>(t.replace(/de'bris/g,'debris').replace(/\. (?=denotes)/g,', ').replace(/\{sic\}|''/g,'').match(/[^.!?]+(?:[.!?]+|$)/g)||[t]).map(s=>s.trim()).filter(Boolean);
+/* the part before the interpretation: "To dream of a king" */
+const opening=s=>{ const m=MARK.exec(s), c=s.indexOf(','); return s.slice(0, m? m.index : c<0? s.length : c); };
+/* the article's plain case ("To dream of snakes, ...") beats a special one ("For a woman to dream that a dead snake...") */
+function mainSentence(e,list){
+  const own=new Set(tok(e.w).map(stem));
+  const plain=list.findIndex(s=>/^To (dream|see|behold)\b/i.test(s) && (MARK.test(s)||s.includes(',')) &&
+    tok(opening(s)).filter(x=>x.length>=3 && !STOP.has(x) && !/^(dream(s|ing)?|see(ing)?|behold|hear)$/.test(x)).every(x=>own.has(stem(x))));
+  return Math.max(0,plain);
+}
+/* the word as the article says it: "an election", "the new year", "passengers" */
+function subjectOf(e){
+  const head=e.w.toLowerCase().replace(/\u2212/g,'-'), list=sentences(e.t.replace(/\u2212/g,'-'));
+  const word='((?:a |an |the )?)('+head.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+"(?:es|s)?)(?![\\w'-])";
+  const m=new RegExp('\\b'+word,'i').exec(opening(list[mainSentence(e,list)])) ||
+    new RegExp('\\bto (?:dream|see|hear)(?: and hear)?(?: that you (?:are|see)(?: at| in)?| of seeing| of)? '+word,'i').exec(e.t);
+  return m? {art:m[1].toLowerCase(), word:m[2].toLowerCase()} : {art:'', word:head};
+}
+function meaningOf(s){
+  let who='', out=s;
+  const f=s.match(/^For ((?:(?!\bto\b)[^,])+?) to /i); if(f) who='for '+f[1].toLowerCase()+', ';
+  const m=MARK.exec(s);
+  if(m){
+    // keep Miller's verb and give it a subject: "it denotes", "it foretells"
+    let verb=m[0].replace(/^,\s*(?:it |this )?/,'').toLowerCase();
+    verb=verb.replace(/^(denote|foretell|indicate|portend|betoken|prognosticate|augur|forebode|presage|foreshow|foreshadow)\b/,'$1s').replace(/^signify\b/,'signifies').replace(/^imply\b/,'implies');
+    out='it '+verb+' '+s.slice(m.index+m[0].length).replace(/^[\s,:;]+/,'');
+  } else {
+    if(/^(To|For) /i.test(s)){
+      const is=s.match(/^[^,.]*\s((?:is|brings)\s.*)$/i);                         // "To dream of riding is unlucky"
+      const lead=s.match(/,\s*((?:you|your|if|and that|it|a|an|the|there|this|some|is|are|brings)\b.*)$/i); // the comma where the reading starts
+      if(is) out='it '+is[1]; else if(lead) out=lead[1].replace(/^and that /i,'if '); else if(s.includes(',')) out=s.slice(s.indexOf(',')+1).trim();
+      // never begin in the middle of the setup: "..., or eat cooked beef, anguish..." -> "anguish..."
+      while(/^(or|and|but)\b/i.test(out) && out.includes(',')) out=out.slice(out.indexOf(',')+1).trim();
+    }
+    out=out.replace(/^this (means|shows)\b/i,'it $1');
+    if(/^(is|are|brings|shows|means|warns|demands|predicts|suggests|promises|gives|augments|will|may)\b/i.test(out)) out='it '+out.charAt(0).toLowerCase()+out.slice(1);
+  }
+  if(!/^(I|God|Christ|Providence)\b/.test(out)) out=out.charAt(0).toLowerCase()+out.slice(1);
+  return who+out;
+}
+function shortInterp(e){
+  const list=sentences(e.t), i=mainSentence(e,list);
+  let out=meaningOf(list[i]);
+  if(out.length>240){ const head=out.slice(0,220), k=Math.max(head.lastIndexOf(';'),head.lastIndexOf(',')); out=head.slice(0,k>80?k:head.lastIndexOf(' '))+'…'; }
+  // one more sentence if it continues the thought; a new "To dream..." case or "See Water." does not
+  const next=list[i+1];
+  if(next && !out.endsWith('…') && !/^(To|For|See|Young|A young)\b/i.test(next) && out.length+next.length<=210) out+=' '+next;
+  return out;
 }
 let timers=[];
 const later=(f,ms)=>timers.push(setTimeout(f,ms));
@@ -677,7 +696,7 @@ function leaveGhosts(){
 }
 function reveal(item,m){
   const e=m.e;
-  timers.forEach(clearTimeout); timers=[]; stopFlow();
+  timers.forEach(clearTimeout); timers=[];
   // the old scene dissolves as a copy; the live nodes reset to opacity 0 underneath
   const P=$('prophecy'), card=$('news'), cable=$('cable');
   const lag=leaveGhosts()? 1400 : 0;
@@ -691,13 +710,14 @@ function reveal(item,m){
   $('news-title').innerHTML=highlight(item.title, e._stems);
   $('news-text').innerHTML=highlight(item.text, e._stems);
   // prophecy text is prepared while the window is still closed
-  $('ptail').innerHTML=` <span class="kw">${e.w.toLowerCase()}</span> — ${shortInterp(e.t)}`;
+  const sj=subjectOf(e);
+  $('ptail').innerHTML=` ${sj.art}<span class="kw">${sj.word}</span> — ${shortInterp(e)}`;
   hitEl=pickHit(); fitScene(); hitEl=pickHit(); // second pass re-scrolls to the word at the final size
   placeWindows();
   void card.offsetWidth; card.classList.add('on'); drawCable();
   makeSigil(e.w);
   // 2) circle the trigger word
-  later(()=>{ drawCable(); cable.setAttribute('class','cable on ringed'); if(hitEl){ hitEl.classList.add('lit'); startFlow(); } },lag+2400);
+  later(()=>{ drawCable(); cable.setAttribute('class','cable on ringed'); if(hitEl) hitEl.classList.add('lit'); },lag+2400);
   // 3) thread from the word
   later(()=>{ drawCable(); cable.classList.add('linked'); },lag+3400);
   // 4) the prophecy fades in, whole
