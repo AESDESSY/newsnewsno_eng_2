@@ -8,9 +8,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Oswald:wght@500;700&family=Roboto+Condensed:wght@400;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  /* the dream book's two faces live next to the page (SIL OFL, see assets/fonts/): no outside host needed */
+  /* the dream book's text face lives next to the page (SIL OFL, see assets/fonts/): no outside host needed */
   @font-face{font-family:'OracleText'; src:url('assets/fonts/forum-latin-400-normal.woff2') format('woff2'); font-weight:400; font-display:swap}
-  @font-face{font-family:'OracleDisplay'; src:url('assets/fonts/cormorant-latin-600-normal.woff2') format('woff2'); font-weight:600; font-display:swap}
   /* ===== black void, drifting UV fragments of different bodies, hairline windows ===== */
   :root{
     --bg:#000; --white:#eafcff; --gold:#d9d9d3; --cyan:#35e6ff; --dim:#7f8fbf;
@@ -20,7 +19,6 @@
     --head:'Oswald','Roboto Condensed','Arial Narrow','DejaVu Sans Condensed',sans-serif;
     --cond:'Roboto Condensed','Arial Narrow','DejaVu Sans Condensed',sans-serif;
     --serif:'OracleText',Georgia,'Times New Roman',serif; /* the dream book only */
-    --disp:'OracleDisplay','OracleText',Georgia,serif; /* the anchor word: sharp calligraphic caps; tails are drawn (lockAnchor) */
     --hh:360px;
   }
   *{box-sizing:border-box; margin:0; padding:0}
@@ -73,14 +71,19 @@
   /* the end of the story (rotStart): the whole block goes soft, swells a little and leaves as a small cloud */
   .n-news.on.rot{transition:none; animation:puff var(--rot,3.2s) cubic-bezier(.45,.05,.55,.95) forwards}
   .n-news::after{content:''; position:absolute; inset:-28% -16%; z-index:5; pointer-events:none; opacity:0;
-    background:radial-gradient(closest-side at 30% 56%, rgba(182,196,222,.55), transparent),
-      radial-gradient(closest-side at 54% 40%, rgba(214,222,240,.5), transparent),
-      radial-gradient(closest-side at 72% 58%, rgba(160,178,210,.5), transparent),
-      radial-gradient(closest-side, rgba(150,166,196,.35), transparent)}
+    background:radial-gradient(closest-side at 17% 46%, rgba(92,86,94,.9) 20%, transparent 46%),
+      radial-gradient(closest-side at 37% 28%, rgba(72,68,76,.9) 24%, transparent 52%),
+      radial-gradient(closest-side at 62% 24%, rgba(86,81,90,.85) 18%, transparent 48%),
+      radial-gradient(closest-side at 83% 50%, rgba(68,64,72,.9) 20%, transparent 44%),
+      radial-gradient(closest-side at 61% 76%, rgba(60,56,62,.9) 22%, transparent 50%),
+      radial-gradient(closest-side at 32% 72%, rgba(78,72,78,.85) 18%, transparent 46%),
+      radial-gradient(closest-side at 38% 52%, rgba(5,4,6,.98) 34%, transparent),
+      radial-gradient(closest-side at 64% 48%, rgba(7,6,8,.98) 34%, transparent),
+      radial-gradient(closest-side, rgba(24,22,26,.95) 50%, rgba(44,40,46,.7) 74%, transparent)}
   .n-news.on.rot::after{animation:haze var(--rot,3.2s) ease-in-out forwards}
   @keyframes puff{0%{filter:blur(0); opacity:1; scale:1} 35%{filter:blur(7px); opacity:.95; scale:1.02}
-    68%{filter:blur(22px); opacity:.6; scale:1.08} 100%{filter:blur(46px); opacity:0; scale:1.18}}
-  @keyframes haze{0%{opacity:0; scale:.8} 55%{opacity:.75; scale:1} 100%{opacity:.5; scale:1.2}}
+    68%{filter:blur(22px); opacity:.8; scale:1.08} 100%{filter:blur(46px); opacity:0; scale:1.18}}
+  @keyframes haze{0%{opacity:0; scale:.8} 50%{opacity:.92; scale:1} 100%{opacity:.85; scale:1.2}}
   .n-news.on.gone{opacity:0}
   .cable.on.dim{opacity:0; transition:opacity 1.8s ease}
   .n-news.on{opacity:1; visibility:visible; transition:opacity 2.2s ease var(--in-delay,0s), visibility 0s var(--in-delay,0s)}
@@ -117,17 +120,19 @@
   .n-prophecy .pfx, .n-prophecy .ptail .art{color:#eeece6; text-transform:uppercase; letter-spacing:.05em; font-size:calc(var(--pfs) * .84)}
   .n-prophecy .ptail{color:#cfd0cd; letter-spacing:.012em}
   /* the anchor: the found word, alone on its own line; it arrives first, the phrase gathers round it */
-  .n-prophecy .ptail .kw{display:table; margin:.02em auto .1em; padding:0 .08em; font-family:var(--disp); font-weight:600; font-size:2.5em; line-height:1.12;
+  .n-prophecy .ptail .kw{display:table; margin:.02em auto .06em; padding:0; font-family:var(--serif); font-size:2.5em; height:1.42em; line-height:1.42em;
     white-space:nowrap; text-transform:uppercase; color:#e5e1d5; position:relative; opacity:0; filter:blur(.16em);
-    transition:opacity .5s ease, filter .8s ease; text-shadow:0 0 3px #000, 0 0 14px #000}
+    transition:opacity .5s ease, filter .8s ease}
   .n-prophecy.open .ptail .kw{opacity:1; filter:none}
-  /* the lockup: the first and last capitals stand tall and drop below the line, their strokes run out into tails */
-  .kw .l{position:relative}
-  .kw .l.big{font-size:1.46em; line-height:.8; top:.07em}
-  .kw .l.first{margin-right:-.035em}
-  .kw .l.last{margin-left:-.035em}
-  .kw .bl{display:inline-block; width:0; height:0}
-  .kw svg{position:absolute; left:0; top:0; width:1px; height:1px; overflow:visible; pointer-events:none; fill:currentColor}
+  /* liquid chrome: the letters are drawn once per scene (chromeWord); the real text stays in the DOM, unseen */
+  .kw .kt{position:absolute; left:0; top:0; opacity:0; pointer-events:none}
+  .kw.chrome::before, .kw.chrome::after{content:''; position:absolute; inset:calc(-1 * var(--cpad)); pointer-events:none}
+  .kw.chrome::before{background:var(--chrome) 0 0/100% 100% no-repeat}
+  /* one slow gleam crossing the metal, clipped to the letters */
+  .kw.chrome::after{background:linear-gradient(104deg, transparent 42%, #fff 50%, transparent 58%) 130% 0/320% 100% no-repeat;
+    -webkit-mask:var(--chrome) 0 0/100% 100% no-repeat; mask:var(--chrome) 0 0/100% 100% no-repeat; mix-blend-mode:soft-light;
+    animation:gleam 7s ease-in-out infinite}
+  @keyframes gleam{0%,20%{background-position:130% 0} 70%,100%{background-position:-30% 0}}
   /* every other word holds its place unseen, then diffuses into focus by turn (--d set per word) */
   .n-prophecy .w{opacity:0; filter:blur(.32em)}
   .n-prophecy.say .w{opacity:1; filter:none; transition:opacity .45s ease calc(var(--d,0s) * .6), filter .65s cubic-bezier(.3,.5,.4,1) calc(var(--d,0s) * .6)}
@@ -160,7 +165,8 @@
   @media(min-width:761px) and (max-height:500px){ .globe{width:140px; height:93px} }
   @media(prefers-reduced-motion:reduce){ .cable .flow{animation:none}
     .n-prophecy .w, .n-prophecy .ptail .kw{filter:none}
-    .n-prophecy.say .w, .n-prophecy .ptail .kw{transition:none} }
+    .n-prophecy.say .w, .n-prophecy .ptail .kw{transition:none}
+    .kw.chrome::after{animation:none; opacity:0} }
 </style>
 </head>
 <body>
@@ -582,10 +588,9 @@ const isNarrow=()=>innerWidth<=760;
 /* a long anchor word is narrowed so the thread still has room to reach it */
 function fitAnchor(){
   const P=$('prophecy'), k=P.querySelector('.kw'); if(!k) return;
-  lockAnchor(k);
-  k.style.fontSize=''; k.style.paddingBottom=''; const max=P.clientWidth-72;
+  sizeAnchor(k);
+  k.style.fontSize=''; const max=P.clientWidth-72;
   if(k.offsetWidth>max) k.style.fontSize=(parseFloat(getComputedStyle(k).fontSize)*max/k.offsetWidth).toFixed(1)+'px';
-  drawTails(k);
 }
 /* stacked: face, then the prophecy right under it, then the news. The prophecy stays large: it widens first,
    then the news shows fewer lines and the face gives room, and only then the type shrinks.
@@ -642,6 +647,7 @@ function fitScene(){
 let spot=null;
 const rand=(a,b)=>a+Math.random()*Math.max(0,b-a);
 function applySpot(s){
+  chromeWord();
   const set=(el,x,y)=>{ el.style.left=Math.round(x)+'px'; el.style.top=Math.round(y)+'px'; };
   set($('news'),s.n.x,s.n.y); set($('prophecy'),s.p.x,s.p.y); set($('globe'),s.g.x-s.n.x,s.g.y-s.n.y);
   spot=s;
@@ -680,70 +686,124 @@ function placeWindows(keep){
   applySpot({k,u,v,left,d:left?-1:1, n, g:{x:left?n.x:n.x+nw-gw, y:Math.max(0,n.y-gh+10), w:gw, h:gh},
     p:{x:left?x0+nw+gap:x0, y, w:pw, h:ph}});
 }
-/* ===================== the anchor word: tall first and last capitals with long tapering tails ===================== */
-/* one span per letter (textContent is unchanged) */
-function lockAnchor(k){
-  if(k.querySelector('.l')) return;
-  const ch=[...k.textContent];
-  k.textContent='';
-  ch.forEach((c,i)=>{ const s=document.createElement('span'), end=!i||i===ch.length-1;
-    s.className='l'+(end?' big':'')+(!i?' first':i===ch.length-1?' last':''); s.textContent=c;
-    if(end){ const b=document.createElement('i'); b.className='bl'; s.appendChild(b); }
-    k.appendChild(s); });
+/* ===================== the anchor word in liquid chrome ===================== */
+/* Own letters, not a font: tall narrow strips of foil. Each stroke = [curve, widths along it].
+   Cap height 100 units. A width that changes sign is a twist: the strip pinches and shows its other face */
+const TW_L=[16,8,-5,-11,-18], TW_R=[-17,-8,5,10,17], BAR=[9,5,13];
+const stemAt=(x,w)=>[`M${x} 0C${x-4} 34 ${x+4} 66 ${x} 100`, w||TW_L];
+const GLYPH={
+ A:[52,[['M27 0C22 36 13 66 7 100',[7,13,-4,-17]],['M25 0C31 34 39 66 46 100',[8,-5,13,18]],['M13 70C23 63 31 72 40 65',BAR]]],
+ B:[44,[stemAt(10),['M7 7C28 -6 42 9 37 27C34 42 24 48 11 49',[7,14,5]],['M11 49C32 40 47 57 42 76C38 97 22 104 7 94',[5,-17,7]]]],
+ C:[45,[['M43 16C36 -5 13 -4 8 26C3 52 6 95 25 99C34 101 42 94 45 83',[15,6,16,13,-4,-9,-14]]]],
+ D:[48,[stemAt(10),['M6 8C32 -7 48 18 46 49C45 82 29 105 7 93',[7,9,-18,-9,8]]]],
+ E:[41,[stemAt(11),['M8 7C19 3 30 8 41 2',[8,5,14]],['M12 52C20 49 27 50 35 47',[7,5,13]],['M8 93C19 98 31 91 42 92',[8,5,15]]]],
+ F:[40,[stemAt(11),['M8 7C19 3 30 8 41 2',[8,5,14]],['M12 52C20 49 27 50 35 47',[7,5,13]]]],
+ G:[47,[['M43 16C36 -5 13 -4 8 26C3 52 6 95 25 99C33 101 40 96 43 88',[15,6,16,11,7]],['M43 52C39 68 46 84 42 101',[17,6,-10]],['M27 57C33 52 38 57 46 52',BAR]]],
+ H:[47,[stemAt(10),stemAt(38,TW_R),['M12 53C20 47 28 56 37 48',BAR]]],
+ I:[22,[stemAt(11,[18,9,-4,-10,-19])]],
+ J:[37,[['M29 0C26 34 34 66 28 87C22 104 8 103 3 84',[18,7,-5,-15,-9]]]],
+ K:[46,[stemAt(10),['M45 0C36 24 24 44 11 57',[18,6,7]],['M20 46C29 60 33 84 46 100',[5,-10,-18]]]],
+ L:[43,[stemAt(11),['M7 93C20 101 32 92 44 83',[9,7,17]]]],
+ M:[62,[['M9 100C6 66 14 36 12 0',[17,8,-4,-10]],['M12 0C19 24 24 46 31 68',[11,-5,-10]],['M31 68C37 46 43 24 50 0',[8,6,14]],['M50 0C49 34 56 66 53 100',TW_R]]],
+ N:[48,[stemAt(10,[13,6,-9]),['M9 0C21 30 30 70 40 100',[10,15,13,8]],stemAt(39,[-11,-6,12])]],
+ O:[47,[['M26 1C9 0 4 27 5 51C6 79 11 99 25 99',[5,18,6]],['M22 1C40 0 45 24 43 50C42 78 37 100 22 99',[-5,-17,-6]]]],
+ P:[43,[stemAt(10),['M7 8C29 -7 46 10 41 31C37 50 22 56 10 52',[7,17,6]]]],
+ Q:[49,[['M26 1C9 0 4 27 5 51C6 79 11 99 25 99',[5,18,6]],['M22 1C40 0 45 24 43 50C42 78 37 100 22 99',[-5,-17,-6]],['M24 76C32 86 36 104 50 102',[4,9,15]]]],
+ R:[46,[stemAt(10),['M7 8C29 -7 45 9 40 29C36 47 23 54 11 52',[7,16,5]],['M21 52C31 66 30 88 47 100',[5,-10,-18]]]],
+ S:[46,[['M42 11C32 -5 7 0 9 25C11 46 40 50 39 74C38 100 13 108 2 87',[15,6,16,9,-14,-6,-17]]]],
+ T:[46,[['M0 10C14 -1 30 15 46 2',[15,6,-4,-14]],['M23 9C19 40 28 70 23 100',[10,5,-8,-19]]]],
+ U:[46,[['M9 0C11 36 0 96 24 99',[18,7,-8,-11]],['M38 0C36 36 47 96 21 99',[-18,-7,9,10]]]],
+ V:[50,[['M6 0C13 34 19 70 27 100',[19,8,-5,-12]],['M46 0C39 32 33 70 24 100',[-16,-6,8,10]]]],
+ W:[72,[['M5 0C9 34 13 70 20 100',[17,-6,-10]],['M20 100C26 72 30 46 37 16',[9,5,12]],['M35 16C42 46 46 72 53 100',[11,-7,-9]],['M53 100C60 70 63 34 68 0',[-10,6,17]]]],
+ X:[48,[['M5 0C18 30 27 70 45 100',[17,6,-6,-17]],['M43 0C30 28 20 72 3 100',[-14,-5,6,15]]]],
+ Y:[48,[['M3 0C9 24 16 40 25 52',[17,6,-9]],['M45 0C39 24 32 40 23 52',[-15,-6,9]],['M24 48C20 66 28 82 24 100',[11,-6,-17]]]],
+ Z:[44,[['M4 9C16 0 29 13 42 3',[15,6,9]],['M41 4C29 34 16 66 4 96',[9,17,-5,-12]],['M3 95C17 104 29 87 44 92',[9,6,16]]]],
+ '-':[26,[['M2 56C10 49 17 59 25 51',[11,6,13]]]],
+ "'":[13,[['M8 0C9 8 6 16 3 23',[13,3]]]],
+ ',':[13,[['M7 88C10 96 7 106 2 112',[13,3]]]],
+ ' ':[20,[]]};
+const GAP=13, CPAD=10, UNIT=.012;                   // units between letters, side room, one unit in em
+const glyphText=t=>t.toUpperCase().replace(/\u2212/g,'-');
+const wordUnits=t=>[...glyphText(t)].reduce((a,c)=>a+(GLYPH[c]||GLYPH[' '])[0]+GAP,2*CPAD-GAP);
+/* the box takes the width of the drawn letters; the real text stays inside, unseen */
+function sizeAnchor(k){
+  if(k.querySelector('.kt')) return;
+  const s=document.createElement('span'); s.className='kt'; s.textContent=k.textContent;
+  k.textContent=''; k.appendChild(s); k.style.width=(wordUnits(s.textContent)*UNIT).toFixed(3)+'em';
 }
-/* where a tail leaves a capital, read from the font itself (em units, x from the glyph origin, y from the baseline).
-   side 1: runs out to the right (first letter), -1: to the left (last letter) */
-const FOOT={}, ANCH=200;
-function footOf(ch,side){
-  const key=ch+side; if(FOOT[key]!==undefined) return FOOT[key];
-  const c=mkCanvas(ANCH*2,ANCH*2), g=c.getContext('2d',{willReadFrequently:true}), ox=ANCH*.5, base=ANCH*1.4;
-  g.font=`600 ${ANCH}px OracleDisplay`; g.fillStyle='#fff'; g.fillText(ch,ox,base);
-  const W=c.width, d=g.getImageData(0,0,W,c.height).data, on=(x,y)=>d[(y*W+x)*4+3]>110;
-  const run=up=>{ const y=Math.round(base-up*ANCH); let x=side>0?W-1:0; while(x>=0&&x<W&&!on(x,y)) x-=side;
-    if(x<0||x>=W) return null; let z=x; while(on(z-side,y)) z-=side; return {c:(x+z)/2, w:Math.abs(x-z)+1}; };
-  const round='COGSU'.includes(ch)||(side>0&&'BDELZ'.includes(ch));
-  let out=null;
-  if(round){ // leaves the bottom curve / lower arm, level
-    let l=W,r=0; for(let y=Math.round(base-ANCH*.3);y<base+ANCH*.03;y++) for(let x=0;x<W;x++) if(on(x,y)){ l=Math.min(l,x); r=Math.max(r,x); }
-    const x=Math.round(l+(r-l)*(side>0?.56:.44)); let y=Math.round(base+ANCH*.08); while(y>0&&!on(x,y)) y--;
-    let z=y; while(on(x,z-1)) z--;
-    if(y>0) out={x:(x-ox)/ANCH, y:((y+z)/2-base)/ANCH, dx:side, dy:0, w:(y-z+1)/ANCH};
-  } else if(ch!=='Q'&&ch!=='J'){ // continues the leg or the stem
-    const a=run(.06), b=run(.2);
-    if(a&&b){ let dx=(a.c-b.c)/(ANCH*.14), dy=1; dx=Math.max(-1.3,Math.min(1.3,dx)); const n=Math.hypot(dx,dy);
-      out={x:(a.c-ox)/ANCH, y:-.055, dx:dx/n, dy:dy/n, w:Math.min(.085,b.w/ANCH/n)}; }
-  }
-  return FOOT[key]=out;
+/* what the metal mirrors: white softbox, steel, hard black horizon, white again. One period, read round and round */
+const ENV=(()=>{ const P=[[0,.6],[.07,.94],[.15,.56],[.28,.46],[.325,.05],[.385,.04],[.42,.97],[.47,.72],[.55,.45],[.66,.57],[.725,1],[.775,.74],[.815,.1],[.86,.04],[.91,.5],[1,.6]];
+  const a=new Float32Array(1024); for(let i=0,j=1;i<1024;i++){ const t=i/1024; while(P[j][0]<t) j++;
+    const [x0,y0]=P[j-1], [x1,y1]=P[j]; let u=(t-x0)/(x1-x0); u=u*u*(3-2*u); a[i]=y0+(y1-y0)*u; } return a; })();
+const env=s=>ENV[((s%1)+1)*1024&1023];
+/* width along the stroke: eased between the given values */
+function widthAt(w,t){ const n=w.length-1, i=Math.min(n-1,Math.floor(t*n)), f=t*n-i; return w[i]+(w[i+1]-w[i])*(.5-.5*Math.cos(f*Math.PI))*.7+(w[i+1]-w[i])*f*.3; }
+const smooth=(a,b,x)=>{ const t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
+/* one stroke into the pixel buffer: a mesh (NS along, NU across) with flared, hollow-cut ends */
+function strip(buf,W,H,stroke,map,scale,seed){
+  const n=stroke[0].match(/-?[\d.]+/g).map(Number), ws=stroke[1], NS=64, NU=8, V=[];
+  const bez=(t,i)=>{ const u=1-t; return u*u*u*n[i]+3*u*u*t*n[i+2]+3*u*t*t*n[i+4]+t*t*t*n[i+6]; };
+  const segs=(n.length-2)/6, at=(s,i)=>{ const k=Math.min(segs-1,Math.floor(s*segs)), t=s*segs-k, o=k*6, q=1-t;
+    return q*q*q*n[o+i]+3*q*q*t*n[o+i+2]+3*q*t*t*n[o+i+4]+t*t*t*n[o+i+6]; };
+  let wmax=0; ws.forEach(v=>wmax=Math.max(wmax,Math.abs(v)));
+  for(let a=0;a<=NS;a++){ const t=a/NS, x=at(t,0), y=at(t,1);
+    let tx=at(Math.min(1,t+.006),0)-at(Math.max(0,t-.006),0), ty=at(Math.min(1,t+.006),1)-at(Math.max(0,t-.006),1); const l=Math.hypot(tx,ty)||1; tx/=l; ty/=l;
+    const sw=widthAt(ws,t), flare=1+.16*(Math.pow(1-t,6)+Math.pow(t,6)), half=Math.hypot(sw*1.12,4.2)*flare*.55;
+    const turn=Math.acos(Math.max(-1,Math.min(1,sw/wmax)));
+    for(let b=0;b<=NU;b++){ const u=b/NU*2-1;
+      /* ends: the corners run past the middle, on a slant */
+      const cut=(u*u*.14-.12*Math.pow(u,8)-.05+u*.14*(seed%2?1:-1))*half*(Math.pow(t,16)-Math.pow(1-t,16));
+      const p=map(x-ty*u*half+tx*cut, y+tx*u*half+ty*cut);
+      V.push({x:p[0],y:p[1],u,t,turn,half,nx:-ty,ny:tx,Y:(y+tx*u*half)/100}); } }
+  const tri=(A,B,C)=>{
+    const d=(B.y-C.y)*(A.x-C.x)+(C.x-B.x)*(A.y-C.y); if(Math.abs(d)<1e-6) return;
+    const x0=Math.max(0,Math.floor(Math.min(A.x,B.x,C.x))), x1=Math.min(W-1,Math.ceil(Math.max(A.x,B.x,C.x)));
+    const y0=Math.max(0,Math.floor(Math.min(A.y,B.y,C.y))), y1=Math.min(H-1,Math.ceil(Math.max(A.y,B.y,C.y)));
+    for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){
+      const l1=((B.y-C.y)*(x+.5-C.x)+(C.x-B.x)*(y+.5-C.y))/d, l2=((C.y-A.y)*(x+.5-C.x)+(A.x-C.x)*(y+.5-C.y))/d, l3=1-l1-l2;
+      if(l1<-.002||l2<-.002||l3<-.002) continue;
+      const u=A.u*l1+B.u*l2+C.u*l3, t=A.t*l1+B.t*l2+C.t*l3, turn=A.turn*l1+B.turn*l2+C.turn*l3, Y=A.Y*l1+B.Y*l2+C.Y*l3;
+      /* a rounded cross-section turned by the twist, plus a slow liquid wobble and the room's horizon */
+      const bend=Math.asin(Math.max(-1,Math.min(1,u*.96)));
+      const s=bend*.17+turn*.21+.075*Math.sin(t*6.1+seed*1.7+u*1.3)+Y*.2+seed*.137+.3*(Math.pow(t,7)+Math.pow(1-t,7));   // the flared ends catch the light in flat bands
+      let lum=env(s);
+      /* bevel: a bright lip on the side facing the light, a black groove just inside it */
+      const lit=(A.nx*u*-.55+A.ny*u*-.83), au=Math.abs(u), px=A.half*scale;
+      const rim=1-Math.min(1.3*scale,px*.14)/px, groove=rim-Math.min(2.4*scale,px*.2)/px;
+      if(au>groove) lum*=.16+.84*smooth(rim,groove,au)*.3;
+      if(au>rim) lum=lit>0? .96 : .42+.3*Math.sin(t*9+seed);
+      if(au>1-.55*scale/px || Math.min(t,1-t)<.006) lum*=.45;                               // hairline dark contour
+      /* hot spots */
+      const h=u+.42*(A.nx<0?-1:1)+.12*Math.sin(t*5+seed);
+      lum+=Math.exp(-h*h*45)*Math.pow(Math.max(0,Math.sin(t*8.4+seed*2.3)),3)*.9;
+      lum=Math.max(0,Math.min(1,(lum-.5)*1.1+.52));
+      const o=(y*W+x)*4; buf[o]=8+lum*244; buf[o+1]=10+lum*244; buf[o+2]=15+lum*240; buf[o+3]=255;
+    } };
+  for(let a=0;a<NS;a++) for(let b=0;b<NU;b++){ const i=a*(NU+1)+b, j=i+NU+1; tri(V[i],V[i+1],V[j]); tri(V[i+1],V[j+1],V[j]); }
 }
-/* a filled tapering stroke along a cubic curve */
-function tailPath(p,w0,wm){
-  const at=(t,i)=>{ const u=1-t; return u*u*u*p[0][i]+3*u*u*t*p[1][i]+3*u*t*t*p[2][i]+t*t*t*p[3][i]; };
-  const L=[], R=[];
-  for(let k=0;k<=48;k++){ const t=k/48, a=Math.max(0,t-.01), b=Math.min(1,t+.01);
-    let tx=at(b,0)-at(a,0), ty=at(b,1)-at(a,1); const n=Math.hypot(tx,ty)||1; tx/=n; ty/=n;
-    const w=(w0*Math.pow(1-t,1.7)+wm*Math.pow(Math.sin(Math.PI*Math.pow(t,.85)),1.4))/2+.12;
-    const x=at(t,0), y=at(t,1); L.push((x-ty*w).toFixed(1)+' '+(y+tx*w).toFixed(1)); R.push((x+ty*w).toFixed(1)+' '+(y-tx*w).toFixed(1)); }
-  return 'M'+L.join('L')+'L'+R.reverse().join('L')+'Z';
-}
-function drawTails(k){
-  k.querySelectorAll('svg').forEach(n=>n.remove());
-  if(document.fonts && !document.fonts.check('600 72px OracleDisplay')) return;    // refit calls again when it lands
-  const ends=[[k.querySelector('.l.first'),1],[k.querySelector('.l.last'),-1]]; if(!ends[0][0]||!ends[1][0]) return;
-  const em=parseFloat(getComputedStyle(k).fontSize), NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg');
-  const span=ends[1][0].offsetLeft+ends[1][0].offsetWidth-ends[0][0].offsetLeft;
-  let low=0;
-  ends.forEach(([el,side])=>{
-    const ch=el.textContent.toUpperCase(), f=footOf(ch,side); if(!f) return;
-    const big=parseFloat(getComputedStyle(el).fontSize), bl=el.querySelector('.bl');
-    const x=el.offsetLeft+f.x*big, y=el.offsetTop+bl.offsetTop+f.y*big;
-    /* the first letter's tail is the long deep one; the last one answers, short and shallow, so they do not tangle */
-    const len=Math.max(em*(side>0?.9:.55),Math.min(em*(side>0?3.2:1.6),span*(side>0?.62:.3))), drop=em*(side>0?.46:.2), a=em*(side>0?.4:.26);
-    const base=el.offsetTop+bl.offsetTop, p=[[x,y],[x+f.dx*a,y+f.dy*a],[x+side*len*.68,base+drop*1.25],[x+side*len,base+drop*(side>0?.06:.3)]];
-    const path=document.createElementNS(NS,'path'); path.setAttribute('d',tailPath(p,f.w*big,em*(side>0?.07:.046))); svg.appendChild(path);
-    low=Math.max(low,base+drop);
-  });
-  k.appendChild(svg);
-  const extra=low-k.offsetHeight+em*.04; if(extra>0) k.style.paddingBottom=extra.toFixed(1)+'px';
+/* drawn once per scene and size, then laid under the box as a picture */
+function chromeWord(){
+  const k=document.querySelector('#ptail .kw'); if(!k) return;
+  const fs=parseFloat(getComputedStyle(k).fontSize), w=k.offsetWidth, h=k.offsetHeight;
+  const text=glyphText(k.textContent), key=text+'|'+fs+'|'+w+'|'+h;
+  if(!w || k.dataset.chrome===key) return;
+  const pad=Math.ceil(fs*.24), out=Math.min(Math.max(2,Math.min(3,window.devicePixelRatio||1)),1900/(w+2*pad)), R=out*1.4;
+  const W=Math.ceil((w+2*pad)*R), H=Math.ceil((h+2*pad)*R), c=mkCanvas(W,H), g=c.getContext('2d');
+  const im=g.createImageData(W,H), unit=fs*UNIT, scale=unit*R, top=pad+(h-100*unit)/2, total=wordUnits(k.textContent)*unit;
+  let x=pad+(w-total)/2+CPAD*unit, seed=hashStr(text)%97;
+  for(const ch of text){ const [gw,strokes]=GLYPH[ch]||GLYPH[' '], x0=x;
+    for(const st of strokes){ seed++; const ph=seed*.9;
+      /* the molten sway: the whole letter wavers a little on its way down */
+      strip(im.data,W,H,st,(px,py)=>[(x0+(px+1.3*Math.sin(py/100*5.2+x0*.05))*unit)*R,
+        (top+py*unit)*R], scale, seed); }
+    x+=(gw+GAP)*unit; }
+  g.putImageData(im,0,0);
+  const o=mkCanvas(Math.round((w+2*pad)*out),Math.round((h+2*pad)*out)), og=o.getContext('2d');
+  og.imageSmoothingQuality='high';
+  og.shadowColor='rgba(0,0,0,.95)'; og.shadowBlur=5*out; og.shadowOffsetY=2*out; og.drawImage(c,0,0,o.width,o.height);
+  og.shadowColor='rgba(205,220,245,.28)'; og.shadowBlur=9*out; og.shadowOffsetY=0; og.drawImage(c,0,0,o.width,o.height);
+  k.style.setProperty('--chrome',`url("${o.toDataURL()}")`); k.style.setProperty('--cpad',pad+'px');
+  k.classList.add('chrome'); k.dataset.chrome=key;
 }
 
 /* a polyline with soft corners */
@@ -1058,7 +1118,7 @@ function unlock(){
 UNLOCK.forEach(e=>document.addEventListener(e,unlock,true));
 /* a web font that arrives late changes every measure: fit and place again */
 function refit(){ if(!hitEl) return; fitScene(); hitEl=pickHit(); if(hitEl && $('cable').classList.contains('ringed')) hitEl.classList.add('lit'); placeWindows(true); drawCable(); }
-if(document.fonts){ ['36px OracleText','600 72px OracleDisplay'].forEach(f=>document.fonts.load(f).catch(()=>{}));
+if(document.fonts){ ['36px OracleText'].forEach(f=>document.fonts.load(f).catch(()=>{}));
   document.fonts.ready.then(refit); document.fonts.addEventListener('loadingdone',refit); }
 </script>
 </body>
