@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORACLE — Dream Book × News Feed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Oswald:wght@500;700&family=Roboto+Condensed:wght@400;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* the dream book's text face lives next to the page (SIL OFL, see assets/fonts/): no outside host needed */
+  @font-face{font-family:'OracleText'; src:url('assets/fonts/forum-latin-400-normal.woff2') format('woff2'); font-weight:400; font-display:swap}
+  /* ===== black void, drifting UV fragments of different bodies, hairline windows ===== */
+  :root{
+    --bg:#000; --white:#eafcff; --gold:#d9d9d3; --cyan:#35e6ff; --dim:#7f8fbf;
+    --mono:'IBM Plex Mono','Space Mono',ui-monospace,'DejaVu Sans Mono',monospace;
+    --fs:18px; /* the news: broadcast size */
+    --pfs:36px; /* the prophecy: much larger (fitScene sets it) */
+    --head:'Oswald','Roboto Condensed','Arial Narrow','DejaVu Sans Condensed',sans-serif;
+    --cond:'Roboto Condensed','Arial Narrow','DejaVu Sans Condensed',sans-serif;
+    --serif:'OracleText',Georgia,'Times New Roman',serif; /* the dream book only */
+    --hh:360px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%}
+  body{background:var(--bg); color:var(--white); overflow:hidden; font-family:var(--mono);
+       -webkit-font-smoothing:antialiased; cursor:default}
+  #stage{position:fixed; inset:0; overflow:hidden; background:var(--bg)}
+  #parts{position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none}
+  #fx{position:absolute; inset:0; z-index:1}
+  .vignette{position:fixed; inset:0; z-index:40; pointer-events:none;
+    background:radial-gradient(130% 120% at 50% 45%, transparent 60%, rgba(0,0,0,.6) 100%)}
+  .scan{position:fixed; inset:0; z-index:41; pointer-events:none; opacity:.09;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 1px, transparent 1px 3px)}
+
+  /* ---- the head: one more fragment, high in the middle, muted and floating ---- */
+  #oracle{position:absolute; left:50%; top:30%; width:0; z-index:20; pointer-events:none;
+    filter:saturate(.5) brightness(.72) contrast(1.05)}
+  #sigil{display:none}
+  #head{position:absolute; left:0; top:0; width:calc(var(--hh) * 1.45); height:var(--hh); object-fit:cover; object-position:50% 35%;
+    margin:calc(var(--hh) / -2) 0 0 calc(var(--hh) * -.725); will-change:transform;
+    -webkit-mask-image:radial-gradient(50% 52% at 50% 48%, #000 70%, transparent 100%);
+    mask-image:radial-gradient(50% 52% at 50% 48%, #000 70%, transparent 100%)}
+  #ring{position:absolute; left:-20px; width:40px; top:calc(var(--hh) * .42); text-align:center;
+    font-size:18px; line-height:22px; color:var(--cyan); text-shadow:0 0 8px rgba(53,230,255,.6)}
+
+  /* ---- one thread: the found word in the news -> the same word, large, in the prophecy (.cable so a fading copy keeps the look) ---- */
+  .cable{position:absolute; inset:0; width:100%; height:100%; z-index:33; pointer-events:none; opacity:0}
+  .cable.on{opacity:1}
+  .cable path{fill:none; stroke:var(--gold); stroke-linejoin:round}
+  .cable .glow{stroke-width:8; opacity:.2; filter:url(#cbblur)}
+  .cable .line{stroke-width:1.6}
+  /* a fat dashed stroke reads as cross stitches of a UV seam */
+  .cable .flow{stroke-width:5; stroke-dasharray:1.5 12.5; opacity:0; transition:opacity .4s; animation:cflow 1.4s linear infinite}
+  .cable .glow, .cable .line{stroke-dasharray:1 1; stroke-dashoffset:1}
+  .cable.linked .glow, .cable.linked .line{stroke-dashoffset:0; transition:stroke-dashoffset .55s ease-in-out}
+  .cable.linked .flow{opacity:.45; transition-delay:.5s}
+  .cable circle, .cable rect{opacity:0; transition:opacity .25s .5s}
+  .cable.linked circle, .cable.linked rect{opacity:1}
+  .cable .nd-o{fill:#000; stroke:var(--gold); stroke-width:1.6}
+  .cable .nd-i{fill:var(--gold); shape-rendering:crispEdges}
+  @keyframes cflow{to{stroke-dashoffset:-14}}
+
+  /* ---- the two voices: the news in its window, the dream book bare on the black ---- */
+  .node{position:absolute; left:0; top:0; background:rgba(0,0,0,.84); border:1px solid}
+  .node .box{font-size:var(--fs)}
+
+  /* news: a broadcast lower third. Always arrives from opacity 0 */
+  .n-news{width:min(580px,42vw); z-index:25; opacity:0; visibility:hidden; border:0; background:none; font-family:var(--cond)}
+  .n-news::before{content:''; position:absolute; inset:0; z-index:-1; background:rgba(3,9,22,.92); border-bottom:3px solid #1f9be0}
+  /* the end of the story (rotStart): the whole block goes soft, swells a little and leaves as a small cloud */
+  .n-news.on.rot{transition:none; animation:puff var(--rot,3.2s) cubic-bezier(.45,.05,.55,.95) forwards}
+  .n-news::after{content:''; position:absolute; inset:-28% -16%; z-index:5; pointer-events:none; opacity:0;
+    background:radial-gradient(closest-side at 17% 46%, rgba(92,86,94,.9) 20%, transparent 46%),
+      radial-gradient(closest-side at 37% 28%, rgba(72,68,76,.9) 24%, transparent 52%),
+      radial-gradient(closest-side at 62% 24%, rgba(86,81,90,.85) 18%, transparent 48%),
+      radial-gradient(closest-side at 83% 50%, rgba(68,64,72,.9) 20%, transparent 44%),
+      radial-gradient(closest-side at 61% 76%, rgba(60,56,62,.9) 22%, transparent 50%),
+      radial-gradient(closest-side at 32% 72%, rgba(78,72,78,.85) 18%, transparent 46%),
+      radial-gradient(closest-side at 38% 52%, rgba(5,4,6,.98) 34%, transparent),
+      radial-gradient(closest-side at 64% 48%, rgba(7,6,8,.98) 34%, transparent),
+      radial-gradient(closest-side, rgba(24,22,26,.95) 50%, rgba(44,40,46,.7) 74%, transparent)}
+  .n-news.on.rot::after{animation:haze var(--rot,3.2s) ease-in-out forwards}
+  @keyframes puff{0%{filter:blur(0); opacity:1; scale:1} 35%{filter:blur(7px); opacity:.95; scale:1.02}
+    68%{filter:blur(22px); opacity:.8; scale:1.08} 100%{filter:blur(46px); opacity:0; scale:1.18}}
+  @keyframes haze{0%{opacity:0; scale:.8} 50%{opacity:.92; scale:1} 100%{opacity:.85; scale:1.2}}
+  .n-news.on.gone{opacity:0}
+  .cable.on.dim{opacity:0; transition:opacity 1.8s ease}
+  .n-news.on{opacity:1; visibility:visible; transition:opacity 2.2s ease var(--in-delay,0s), visibility 0s var(--in-delay,0s)}
+  .n-news .nh{display:flex; align-items:stretch; font-family:var(--head); font-size:12px; letter-spacing:.09em; text-transform:uppercase;
+    background:linear-gradient(90deg,#0b4f8f,#0a2f5c 70%,rgba(10,47,92,.35))}
+  .n-news .tag{background:#d3132f; color:#fff; font-weight:700; padding:5px 12px 5px 14px}
+  .n-news .nh .live{padding:5px 12px; color:#d6efff; white-space:nowrap; overflow:hidden}
+  .n-news .rubric{display:block; width:max-content; max-width:100%; background:#eafcff; color:#062444; font-family:var(--head);
+    font-weight:700; font-size:11px; letter-spacing:.1em; text-transform:uppercase; padding:1px 9px; margin:10px 0 0 16px}
+  .n-news .box{padding:7px 16px 14px; color:#cfd9ea; line-height:1.24}
+  .n-news .ntitle{position:relative; font-family:var(--head); font-weight:700; font-size:1.3em; line-height:1.16; text-transform:uppercase;
+    color:#fff; margin-bottom:.4em; max-height:3.48em; overflow:hidden}
+  .n-news .ntext{position:relative; line-height:1.24; max-height:calc(var(--nl,7) * 1.24em); overflow:hidden}
+  /* the found word beats in both windows; scale and glow come from pulseTick (one clock) */
+  .hit.main{display:inline-block; line-height:inherit; padding:0 6px; font-weight:700; transition:color .5s}
+  .hit.main.lit{color:var(--gold)}
+  /* side room so the clipped news columns do not shave the swelling word */
+  .n-news .ntitle, .n-news .ntext{margin-left:-10px; margin-right:-10px; padding-left:10px; padding-right:10px}
+  /* the globe belongs to the news window: it fades and drifts with it */
+  .globe{position:absolute; width:250px; height:166px; pointer-events:none}
+
+  /* dream book: no window at all, straight on the black under the face, slowly afloat (silkTick) */
+  .n-prophecy{width:var(--pw,min(820px,62vw)); z-index:30; opacity:1; border:0; background:none; text-align:center;
+    font-family:var(--serif); font-synthesis:none; transition:opacity .6s ease;
+    text-shadow:0 0 2px #000, 0 0 9px #000, 0 0 16px rgba(0,0,0,.9);   /* black only: no coloured glow */
+    font-kerning:normal; font-variant-ligatures:common-ligatures; font-variant-numeric:lining-nums}
+  /* an edgeless dark haze keeps it readable */
+  .n-prophecy::before{content:''; position:absolute; inset:-3% -8% -10%; z-index:-1; pointer-events:none;
+    opacity:.7;
+    background:radial-gradient(closest-side, rgba(0,0,0,.92) 45%, rgba(0,0,0,.7) 72%, transparent)}
+  .n-prophecy.wait{opacity:0; visibility:hidden; transition:none}
+  .n-prophecy .box{padding:8px 12px 10px; font-size:var(--pfs); line-height:1.14}
+  .n-prophecy .pfx, .n-prophecy .ptail{font-size:var(--pfs); line-height:1.14}
+  .n-prophecy .pfx, .n-prophecy .ptail .art{color:#eeece6; text-transform:uppercase; letter-spacing:.05em; font-size:calc(var(--pfs) * .84)}
+  .n-prophecy .ptail{color:#cfd0cd; letter-spacing:.012em}
+  /* the anchor: the found word, alone on its own line; it arrives first, the phrase gathers round it */
+  .n-prophecy .ptail .kw{display:table; margin:.02em auto .06em; padding:0; font-family:var(--serif); font-size:2.5em; height:1.42em; line-height:1.42em;
+    white-space:nowrap; text-transform:uppercase; color:#e5e1d5; position:relative; opacity:0; filter:blur(.16em);
+    transition:opacity .5s ease, filter .8s ease}
+  .n-prophecy.open .ptail .kw{opacity:1; filter:none}
+  /* liquid chrome: the letters are drawn once per scene (chromeWord); the real text stays in the DOM, unseen */
+  .kw .kt{position:absolute; left:0; top:0; opacity:0; pointer-events:none}
+  .kw.chrome::before, .kw.chrome::after{content:''; position:absolute; inset:calc(-1 * var(--cpad)); pointer-events:none}
+  .kw.chrome::before{background:var(--chrome) 0 0/100% 100% no-repeat}
+  /* one slow gleam crossing the metal, clipped to the letters */
+  .kw.chrome::after{background:linear-gradient(104deg, transparent 42%, #fff 50%, transparent 58%) 130% 0/320% 100% no-repeat;
+    -webkit-mask:var(--chrome) 0 0/100% 100% no-repeat; mask:var(--chrome) 0 0/100% 100% no-repeat; mix-blend-mode:soft-light;
+    animation:gleam 7s ease-in-out infinite}
+  @keyframes gleam{0%,20%{background-position:130% 0} 70%,100%{background-position:-30% 0}}
+  /* every other word holds its place unseen, then diffuses into focus by turn (--d set per word) */
+  .n-prophecy .w{opacity:0; filter:blur(.32em)}
+  .n-prophecy.say .w{opacity:1; filter:none; transition:opacity .45s ease calc(var(--d,0s) * .6), filter .65s cubic-bezier(.3,.5,.4,1) calc(var(--d,0s) * .6)}
+
+  #sndhint{position:fixed; right:12px; bottom:9px; z-index:45; font:11px var(--mono); letter-spacing:.08em; color:var(--dim);
+    pointer-events:none; transition:opacity 1s}
+  #sndhint.off{opacity:0}
+
+  /* the previous scene: a copy that slowly dissolves while the next one arrives */
+  .ghost{pointer-events:none; animation:ghost 3.4s cubic-bezier(.25,.6,.4,1) forwards !important; transition:none !important}
+  .ghost *{transition:none !important}
+  .n-news.ghost, .n-prophecy.ghost{z-index:24}  /* never on top of the arriving window */
+  @keyframes ghost{to{opacity:0}}  /* starts from what is on screen: a thread already gone stays gone */
+
+  #veil{display:none}
+
+  @media(max-width:760px){
+    :root{--fs:15px; --pfs:25px}
+    .n-news{width:min(370px,calc(100vw - 44px))}
+    .n-prophecy{width:min(360px,calc(100vw - 32px))}
+    .n-news .rubric{margin:7px 0 0 12px}
+    .n-news .box{padding:5px 12px 10px}
+    .n-news .ntext{max-height:calc(var(--nl,6) * 1.24em)}  /* fewer lines on short phones */
+    .n-prophecy .box{padding:6px 8px 8px}
+    .n-prophecy .ptail .kw{font-size:2.1em}
+    .globe{width:96px; height:64px}
+    .cable .flow{stroke-width:5}
+    #ring{font-size:15px}
+  }
+  @media(min-width:761px) and (max-height:500px){ .globe{width:140px; height:93px} }
+  @media(prefers-reduced-motion:reduce){ .cable .flow{animation:none}
+    .n-prophecy .w, .n-prophecy .ptail .kw{filter:none}
+    .n-prophecy.say .w, .n-prophecy .ptail .kw{transition:none}
+    .kw.chrome::after{animation:none; opacity:0} }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="parts" aria-hidden="true"></canvas>
+  <canvas id="fx"></canvas>
+
+  <svg id="cable" class="cable" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs><filter id="cbblur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+    <path class="glow" id="cb-glow" pathLength="1" d=""/><path class="line" id="cb-line" pathLength="1" d=""/><path class="flow" id="cb-flow" d=""/>
+    <circle class="nd-o" id="cb-b" r="7" cx="-50" cy="-50"/><rect class="nd-i" id="cb-bi" width="6" height="6" x="-50" y="-50"/>
+  </svg>
+
+  <div id="oracle">
+    <img id="head" src="assets/head_main.png" alt="">
+    <pre id="sigil"></pre>
+    <div id="ring"><span id="spin">⠋</span></div>
+  </div>
+
+  <div id="news" class="node n-news">
+    <canvas id="globe" class="globe" aria-hidden="true"></canvas>
+    <div class="nh"><span id="news-tag" class="tag">FEED</span><span id="news-dt" class="live">—</span></div>
+    <span class="rubric" id="news-rubric">FEED</span>
+    <div class="box">
+      <div class="ntitle" id="news-title"></div>
+      <div class="ntext" id="news-text"></div>
+    </div>
+  </div>
+
+  <div id="prophecy" class="node n-prophecy wait">
+    <div class="box ptext">
+      <span class="pfx">If you dreamed about</span>
+      <span id="ptail" class="ptail">…</span>
+    </div>
+  </div>
+</div>
+
+<div class="vignette"></div>
+<div class="scan"></div>
+
+<div id="veil" hidden></div>
+<div id="sndhint">♪ click / tap for sound</div>
+
+<script>
+/* ===================== English Porter stemmer ===================== */
+const stem=(function(){
+  const s2={ational:'ate',tional:'tion',enci:'ence',anci:'ance',izer:'ize',bli:'ble',alli:'al',entli:'ent',eli:'e',ousli:'ous',ization:'ize',ation:'ate',ator:'ate',alism:'al',iveness:'ive',fulness:'ful',ousness:'ous',aliti:'al',iviti:'ive',biliti:'ble',logi:'log'};
+  const s3={icate:'ic',ative:'',alize:'al',iciti:'ic',ical:'ic',ful:'',ness:''};
+  const c='[^aeiou]',v='[aeiouy]',C=c+'[^aeiouy]*',V=v+'[aeiou]*';
+  const mgr0=new RegExp('^('+C+')?'+V+C), meq1=new RegExp('^('+C+')?'+V+C+'('+V+')?$'),
+        mgr1=new RegExp('^('+C+')?'+V+C+V+C), sv=new RegExp('^('+C+')?'+v);
+  const S2=/^(.+?)(ational|tional|enci|anci|izer|bli|alli|entli|eli|ousli|ization|ation|ator|alism|iveness|fulness|ousness|aliti|iviti|biliti|logi)$/;
+  const S3=/^(.+?)(icate|ative|alize|iciti|ical|ful|ness)$/;
+  const S4=/^(.+?)(al|ance|ence|er|ic|able|ible|ant|ement|ment|ent|ou|ism|ate|iti|ous|ive|ize)$/;
+  const S4b=/^(.+?)(s|t)(ion)$/;
+  return function(w){
+    w=(w||'').toLowerCase(); if(w.length<3) return w;
+    let m,st,re,re2,fp;
+    if(w[0]==='y') w='Y'+w.slice(1);
+    re=/^(.+?)(ss|i)es$/; re2=/^(.+?)([^s])s$/;
+    if(re.test(w)) w=w.replace(re,'$1$2'); else if(re2.test(w)) w=w.replace(re2,'$1$2');
+    re=/^(.+?)eed$/; re2=/^(.+?)(ed|ing)$/;
+    if(re.test(w)){ m=re.exec(w); if(mgr0.test(m[1])) w=w.slice(0,-1); }
+    else if(re2.test(w)){ m=re2.exec(w); st=m[1];
+      if(sv.test(st)){ w=st; re2=/(at|bl|iz)$/; const r3=/([^aeiouylsz])\1$/, r4=new RegExp('^'+C+v+'[^aeiouwxy]$');
+        if(re2.test(w)) w+='e'; else if(r3.test(w)) w=w.slice(0,-1); else if(r4.test(w)) w+='e'; } }
+    re=/^(.+?)y$/; if(re.test(w)){ m=re.exec(w); if(sv.test(m[1])) w=m[1]+'i'; }
+    if(S2.test(w)){ m=S2.exec(w); if(mgr0.test(m[1])) w=m[1]+s2[m[2]]; }
+    if(S3.test(w)){ m=S3.exec(w); if(mgr0.test(m[1])) w=m[1]+s3[m[2]]; }
+    if(S4.test(w)){ m=S4.exec(w); if(mgr1.test(m[1])) w=m[1]; }
+    else if(S4b.test(w)){ m=S4b.exec(w); st=m[1]+m[2]; if(mgr1.test(st)) w=st; }
+    re=/^(.+?)e$/; if(re.test(w)){ m=re.exec(w); st=m[1]; const r4=new RegExp('^'+C+v+'[^aeiouwxy]$');
+      if(mgr1.test(st)||(meq1.test(st)&&!r4.test(st))) w=st; }
+    if(/ll$/.test(w)&&mgr1.test(w)) w=w.slice(0,-1);
+    if(w[0]==='Y') w='y'+w.slice(1);
+    return w;
+  };
+})();
+const STOP=new Set('the a an of to in on and or for with is are was were be been by at as it its that this these those you your will if he she they them his her their from but not into over under than then there here what which who whom when where how all any can could would should has have had do does did say says said after before about out up down off more most some such only also just very our we us my me i no nor so too per via new'.split(/\s+/));
+const tok=s=>(s.toLowerCase().match(/[a-z]+/g)||[]);
+
+/* ===================== data + index ===================== */
+const $=id=>document.getElementById(id);
+let DICT=[], INDEX=new Map(), NEWS=[], feedLabel='DEMO', queue=[];
+function buildIndex(){
+  INDEX=new Map();
+  DICT.forEach((e,idx)=>{
+    const words=tok(e.w).filter(x=>x.length>=3 && !STOP.has(x));
+    const stems=[...new Set(words.map(stem))].filter(s=>s.length>=3);
+    e._stems=stems;
+    // "New Year" shrinks to the one stem "year": such a key counts only when the phrase is really there
+    const all=tok(e.w);
+    e._phrase=all.length>1&&stems.length===1? all.map(stem).join(' ') : '';
+    stems.forEach(s=>{ if(!INDEX.has(s)) INDEX.set(s,[]); INDEX.get(s).push(idx); });
+  });
+}
+/* the headline first (large type reads better); the small body text only if the headline has nothing */
+function match(item){
+  for(const src of ['title','text']){ const m=matchIn(item[src]||''); if(m){ m.src=src; return m; } }
+  return null;
+}
+function matchIn(str){
+  const toks=tok(str).filter(x=>x.length>=3 && !STOP.has(x));
+  const ns=new Set(toks.map(stem)); const cand=new Map();
+  const seq=' '+tok(str).map(stem).join(' ')+' ';
+  ns.forEach(s=>{ const a=INDEX.get(s); if(a) a.forEach(i=>cand.set(i,(cand.get(i)||0)+1)); });
+  let best=null,bs=-1;
+  cand.forEach((cnt,idx)=>{ const e=DICT[idx]; const need=e._stems.length; const full=cnt>=need;
+    if(need>1&&!full) return; if(e._phrase&&!seq.includes(' '+e._phrase+' ')) return;
+    const len=e._phrase? e._stems[0].length : e.w.length; // a shrunken key scores as its one word
+    let sc=(full?1000:0)+(need>1?400:0)+len*3+Math.random()*20;
+    if(sc>bs){bs=sc; best={idx,e};}});
+  return best;
+}
+
+/* ===================== generative ascii sigil ===================== */
+const SIGCH=' ··∙∙+×:◦▫';
+const PAL=['#ffffff','#d8faff','#ffd9f4','#dfffe6','#ffffff'];
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+let sigGrid=null, sigW=29, sigH=19;
+function makeSigil(word){
+  const W=sigW,H=sigH,half=Math.ceil(W/2);
+  const rnd=mulberry32(hashStr(word)||1); const g=[];
+  for(let y=0;y<H;y++){ g[y]=[];
+    for(let x=0;x<half;x++){
+      const cy=(y/(H-1))-0.5, cx=(x/(W-1))-0.5; const d=Math.sqrt(cx*cx+cy*cy);
+      const on=Math.hypot(cx/0.36,cy/0.48)<1 && rnd()>0.75;
+      g[y][x]= on ? {ch:1+Math.floor(rnd()*(SIGCH.length-1)), col:PAL[Math.floor(rnd()*PAL.length)]} : null;
+    }
+  }
+  sigGrid={g,W,H,half};
+}
+function drawSigil(){
+  if(!sigGrid) return; const {g,W,H,half}=sigGrid; let out='';
+  for(let y=0;y<H;y++){ let row=[];
+    for(let x=0;x<half;x++) row[x]=g[y][x];
+    for(let x=0;x<W-half;x++) row[half+x]=g[y][half-1-x];
+    for(let x=0;x<W;x++){ const c=row[x];
+      if(!c){ out+=' '; continue; }
+      // occasional flicker
+      const ch = (Math.random()<0.03)? SIGCH[1+Math.floor(Math.random()*(SIGCH.length-1))] : SIGCH[c.ch];
+      out+=`<span style="color:${c.col}">${ch}</span>`;
+    }
+    out+='\n';
+  }
+  $('sigil').innerHTML=out;
+}
+
+/* ===================== canvas FX: bubbles + digits + grid ===================== */
+const cv=$('fx'); const ctx=cv.getContext('2d'); let W=0,H=0,DPR=1;
+function resize(){ DPR=Math.min(2,window.devicePixelRatio||1); W=cv.width=innerWidth*DPR; H=cv.height=innerHeight*DPR;
+  cv.style.width=innerWidth+'px'; cv.style.height=innerHeight+'px'; placeNodes(); layoutHead(); layoutParts(); document.querySelectorAll('.ghost').forEach(g=>g.remove()); }
+addEventListener('resize',resize);
+
+let nodes=[], bubbles=[], parts=[];
+function placeNodes(){
+  nodes=[]; const narrow=innerWidth<=760, cols=narrow?3:7, rows=narrow?6:5; const mx=W*(narrow?0.12:0.06), my=H*0.07, gw=(W-2*mx)/(cols-1), gh=(H-2*my)/(rows-1);
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+    if(Math.random()<0.25) continue;
+    const x=mx+c*gw+(Math.random()-.5)*gw*0.5, y=my+r*gh+(Math.random()-.5)*gh*0.5;
+    nodes.push({x,y, show:false, val:'', t:Math.floor(Math.random()*100)});   // every node may give birth to a bubble
+  }
+  /* only a few carry a number: far apart, near the sides */
+  const side=nodes.filter(n=>n.x<W*.24||n.x>W*.76).sort(()=>Math.random()-.5);
+  side.slice(0,narrow?2:4).forEach(n=>n.show=true);
+}
+function nodeVal(){ return String(Math.floor(Math.random()*90)+10); }
+/* small quiet bubbles only: thin outline, few at a time */
+function spawnBubble(x,y){
+  if(bubbles.length>=12) return;
+  bubbles.push({x,y, r:1.5*DPR, rMax:(5+Math.random()*7)*DPR, vy:-(0.12+Math.random()*0.25)*DPR,
+    vx:(Math.random()-.5)*0.15*DPR, col:Math.random()<0.7?'#eafcff':'#35e6ff', grow:(0.035+Math.random()*0.03)*DPR});
+}
+function pop(b){
+  if(parts.length>80) return;
+  for(let i=0;i<5;i++){ const a=(i/5)*Math.PI*2;
+    parts.push({x:b.x,y:b.y, vx:Math.cos(a)*0.7*DPR, vy:Math.sin(a)*0.7*DPR, life:1, col:b.col}); }
+}
+let spinAng=0, frame=0;
+function fxTick(){
+  frame++;
+  ctx.clearRect(0,0,W,H);
+  // a few quiet two-digit numbers
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font=(11*DPR)+'px "IBM Plex Mono", "DejaVu Sans Mono", monospace';
+  nodes.forEach(n=>{
+    if(!n.show) return;
+    n.t++; if(n.t%18===0 || !n.val) n.val=nodeVal();
+    const k=Math.abs(Math.sin(n.t*0.012));
+    ctx.globalAlpha=0.1+0.26*k; ctx.fillStyle='#7f8fbf'; ctx.fillText(n.val, n.x, n.y+Math.sin(frame/90+n.x/(160*DPR))*5*DPR); ctx.globalAlpha=1;
+  });
+  // one new bubble about every second, next to a random number
+  if(frame%55===0 && nodes.length){ const n=nodes[Math.floor(Math.random()*nodes.length)]; spawnBubble(n.x+(Math.random()-.5)*40*DPR, n.y); }
+  bubbles.forEach(b=>{ b.r+=b.grow; b.y+=b.vy; b.x+=b.vx;
+    ctx.globalAlpha=0.18+0.32*Math.max(0,1-b.r/b.rMax); ctx.strokeStyle=b.col; ctx.lineWidth=DPR;
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1;
+  });
+  bubbles=bubbles.filter(b=>{ if(b.r>=b.rMax){ pop(b); if(window.__sfx)__sfx.pop(); return false;} return b.y>-40; });
+  // pop particles
+  parts.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.vx*=0.94; p.vy*=0.94; p.life-=0.05;
+    ctx.globalAlpha=Math.max(0,p.life)*.5; ctx.fillStyle=p.col;
+    ctx.fillRect(p.x-DPR,p.y-DPR,2*DPR,2*DPR); ctx.globalAlpha=1; });
+  parts=parts.filter(p=>p.life>0);
+  // spinning loader glyph (always searching)
+  if(frame%5===0){ const S='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'; const el=$('spin'); if(el) el.textContent=S[(frame/5|0)%S.length]; }
+  // drifting body fragments, then the barely moving windows
+  bodyTick(performance.now());
+  if(frame%2===0) globeTick(performance.now());
+  silkTick(performance.now());
+  pulseTick(performance.now());
+  rotTick(performance.now());
+  // real UV head + the searching ring around it
+  const hy=headTick(performance.now());
+  spinAng+=0.008;
+  ctx.save(); ctx.translate((headPos.x+hy.x)*DPR,(headPos.y+hy.y)*DPR);
+  const RX=headPos.h*.77*DPR, RY=headPos.h*.53*DPR;
+  ctx.strokeStyle='rgba(127,143,191,.3)'; ctx.lineWidth=DPR; ctx.setLineDash([2*DPR,9*DPR]); ctx.lineDashOffset=-frame*.25*DPR;
+  ctx.beginPath(); ctx.ellipse(0,0,RX,RY,0,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+  ['#35e6ff','#eafcff','#7f8fbf'].forEach((c,i)=>{ const a=spinAng+i*Math.PI*2/3; ctx.fillStyle=c;
+    ctx.beginPath(); ctx.arc(Math.cos(a)*RX,Math.sin(a)*RY,2*DPR,0,Math.PI*2); ctx.fill(); });
+  ctx.restore();
+  requestAnimationFrame(fxTick);
+}
+
+
+/* ===================== the found word: one shared beat ===================== */
+function pulseTick(t){
+  const k=Math.pow(.5-.5*Math.cos(t/1600*Math.PI*2),1.4);       // 0..1, every 1.6 s
+  // long words swell less (at most ~4px a side), so they never run into their neighbours
+  const swell=el=>calm?1:1+k*Math.min(.09,8/(el.offsetWidth||1)), glow=`0 0 ${(5+11*k).toFixed(1)}px rgba(214,220,230,${(.14+.28*k).toFixed(2)})`;
+  const lit=hitEl&&hitEl.classList.contains('lit');
+  [lit?hitEl:null, document.querySelector('#ptail .kw')].forEach(el=>{ if(!el) return;
+    el.style.scale=swell(el).toFixed(3); if(el===hitEl) el.style.textShadow=glow; });
+}
+/* ===================== newsroom globe: keyed backdrop (assets/globe.png), turning earth, orbits ===================== */
+const GLOBE_IMG=new Image(); GLOBE_IMG.src='assets/globe.png';
+let globeBack=null, globeDisc=null;
+/* coarse continents, lon,lat */
+const LAND=[
+ [-168,66,-156,71,-125,70,-95,72,-80,73,-62,60,-55,52,-66,44,-75,35,-81,26,-84,30,-97,28,-97,20,-87,21,-83,9,-95,16,-106,23,-117,33,-125,42,-124,49,-135,58,-152,60,-166,55],
+ [-78,8,-62,11,-50,2,-35,-6,-40,-22,-55,-34,-65,-41,-68,-55,-75,-50,-71,-30,-71,-18,-81,-5],
+ [-52,60,-43,60,-22,70,-18,80,-35,83,-60,81,-72,78,-55,70],
+ [-17,15,-16,28,-6,36,10,37,20,31,33,31,43,12,51,12,40,-3,40,-15,32,-29,20,-35,15,-27,9,-1,9,4,-8,4],
+ [-10,36,-9,43,-1,46,-5,49,8,54,8,57,12,56,21,55,30,60,22,60,18,56,17,63,23,66,13,65,5,59,12,66,26,71,45,68,70,73,105,77,140,73,180,69,180,65,160,60,156,51,142,54,135,43,129,35,122,40,121,30,108,21,109,11,105,9,100,13,104,1,98,8,94,17,88,22,80,13,77,8,72,20,66,25,57,25,49,30,56,26,60,22,52,16,43,13,35,28,36,36,27,37,26,41,23,37,19,42,13,45,18,40,16,38,8,44,3,43,-2,37],
+ [-5,50,2,51,0,53,-3,58,-6,57,-4,53],
+ [131,31,141,36,142,45,136,37],
+ [114,-22,122,-18,131,-12,137,-12,142,-11,146,-19,153,-28,150,-37,140,-38,131,-31,115,-35],
+ [95,5,106,-6,101,-3],[109,1,117,7,119,1,116,-4,110,-3],[131,-2,141,-3,150,-10,138,-8],[44,-25,50,-15,47,-13,43,-18]];
+const TW=360, TH=180;
+const earthTex=(()=>{ const c=document.createElement('canvas'); c.width=TW; c.height=TH; const g=c.getContext('2d',{willReadFrequently:true});
+  g.fillStyle='#0b3d63'; g.fillRect(0,0,TW,TH);
+  g.fillStyle='#8fdcff';
+  LAND.forEach(p=>{ g.beginPath(); for(let i=0;i<p.length;i+=2) g[i?'lineTo':'moveTo'](p[i]+180,90-p[i+1]); g.closePath(); g.fill(); });
+  g.fillRect(0,TH-12,TW,12);
+  g.fillStyle='rgba(150,225,255,.28)'; for(let x=0;x<TW;x+=30) g.fillRect(x,0,1,TH); for(let y=30;y<TH;y+=30) g.fillRect(0,y,TW,1);
+  return g.getImageData(0,0,TW,TH).data; })();
+/* drop the flat teal of the source picture into transparency */
+function keyGlobe(w,h){
+  const c=mkCanvas(w,h), g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(GLOBE_IMG,0,0,w,h);
+  const im=g.getImageData(0,0,w,h), d=im.data;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=(y*w+x)*4;
+    const e=Math.max(0,Math.min(1,(1-Math.hypot((x/w-.5)*2,(y/h-.5)*2))/.4));
+    const k=Math.max(0,Math.min(1,(d[i+1]-88)/80));
+    d[i]*=.8; d[i+3]=255*k*e*.85; }
+  g.putImageData(im,0,0); return c;
+}
+/* per-pixel inverse orthographic lookup, computed once per size */
+function makeDisc(r){
+  const n=r*2, c=mkCanvas(n,n), g=c.getContext('2d'), img=g.createImageData(n,n), px=[];
+  const t=-.32, ct=Math.cos(t), st=Math.sin(t);
+  for(let y=0;y<n;y++) for(let x=0;x<n;x++){
+    const X=(x+.5-r)/r, Y=(r-y-.5)/r, q=X*X+Y*Y; if(q>1) continue;
+    const Z=Math.sqrt(1-q), Y2=Y*ct-Z*st, Z2=Y*st+Z*ct;
+    const lat=Math.asin(Math.max(-1,Math.min(1,Y2))), lon=Math.atan2(X,Z2);
+    const light=.34+.72*Math.max(0,-.45*X+.4*Y+.8*Z), rim=Math.pow(1-Z,3);
+    px.push({o:(y*n+x)*4, v:Math.min(TH-1,Math.floor((.5-lat/Math.PI)*TH)), u:(lon/(2*Math.PI)+.5)*TW, light, rim, a:255*Math.min(1,(1-Math.sqrt(q))*r)});
+  }
+  return {c,g,img,px,r};
+}
+function spinDisc(deg){
+  const {g,img,px,c}=globeDisc, d=img.data;
+  for(const p of px){ const u=((p.u+deg)%TW+TW)%TW|0, i=(p.v*TW+u)*4;
+    d[p.o]=earthTex[i]*p.light+40*p.rim; d[p.o+1]=earthTex[i+1]*p.light+170*p.rim; d[p.o+2]=earthTex[i+2]*p.light+230*p.rim; d[p.o+3]=p.a; }
+  g.putImageData(img,0,0); return c;
+}
+function globeTick(t){
+  const c=$('globe'); if(!c.clientWidth) return;
+  const d=Math.min(2,window.devicePixelRatio||1), w=Math.round(c.clientWidth*d), h=Math.round(c.clientHeight*d);
+  if(c.width!==w||c.height!==h){ c.width=w; c.height=h; globeBack=null; globeDisc=null; }
+  if(!globeBack && GLOBE_IMG.complete && GLOBE_IMG.naturalWidth){ try{ globeBack=keyGlobe(w,h); }catch(e){} }
+  if(!globeDisc) globeDisc=makeDisc(Math.round(h*.37));
+  const g=c.getContext('2d'), s=calm?0:t/1000, cx=w*.5, cy=h*.49, r=globeDisc.r;
+  g.clearRect(0,0,w,h);
+  if(globeBack) g.drawImage(globeBack,0,0);
+  const orbit=(rx,ry,tilt,from,speed,off)=>{ // one half of a ring plus its running light
+    g.beginPath(); g.ellipse(cx,cy,rx,ry,tilt,from,from+Math.PI);
+    g.strokeStyle='rgba(120,214,255,.75)'; g.lineWidth=2*d; g.stroke();
+    const a=((s*speed+off)%(Math.PI*2)+Math.PI*2)%(Math.PI*2); if((a<Math.PI)!==(from===0)) return;
+    for(let k=0;k<9;k++){ const b=a-k*.07*Math.sign(speed), X=Math.cos(b)*rx, Y=Math.sin(b)*ry;
+      g.globalAlpha=1-k/9; g.fillStyle='#eafcff'; g.beginPath();
+      g.arc(cx+X*Math.cos(tilt)-Y*Math.sin(tilt), cy+X*Math.sin(tilt)+Y*Math.cos(tilt), (2.4-k*.2)*d, 0, Math.PI*2); g.fill(); }
+    g.globalAlpha=1; };
+  const rings=[[r*1.62,r*.42,.3+Math.sin(s/7)*.05,.9,0],[r*1.45,r*.3,-.22+Math.sin(s/9)*.05,-.65,2.4]];
+  rings.forEach(o=>orbit(o[0],o[1],o[2],Math.PI,o[3],o[4]));  // behind the planet
+  g.drawImage(spinDisc(-s*16-20),cx-r,cy-r);
+  rings.forEach(o=>orbit(o[0],o[1],o[2],0,o[3],o[4]));        // in front
+}
+
+/* ===================== UV fragments of different bodies drifting in the void ===================== */
+const mkCanvas=(w,h)=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; };
+const PART_SRC=Array.from({length:26},(_,i)=>{ const im=new Image(); im.src='assets/parts/p'+String(i).padStart(2,'0')+'.png'; return im; });
+const PART_ORDER=(()=>{ const a=PART_SRC.map((_,i)=>i); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; })();
+let bodies=[];
+/* jittered grid so the pieces never clump; three depths: far = small, dark, slow */
+function layoutParts(){
+  const vw=innerWidth, vh=innerHeight, narrow=vw<=760, cols=narrow?3:6, rows=narrow?5:3, m=Math.min(vw,vh);
+  bodies=[];
+  for(let i=0;i<cols*rows;i++){
+    const c=i%cols, r=Math.floor(i/cols), tier=(c+r*2)%3;
+    bodies.push({ id:PART_ORDER[i%26], tier,
+      x:(c+.5+(Math.random()-.5)*.45+(r%2?.22:-.22))*vw/cols, y:(r+.5+(Math.random()-.5)*.45)*vh/rows,
+      size:m*(narrow?[.24,.32,.42]:[.19,.27,.36])[tier]*(.85+Math.random()*.3),
+      a:Math.random()*Math.PI*2, spin:(Math.random()-.5)*.05, ph:Math.random()*6.28, spr:null });
+  }
+  bodies.sort((p,q)=>p.tier-q.tier);
+}
+/* bake once per piece: drain the warmth, sink into the dark */
+function sprite(img,tier){
+  const c=mkCanvas(img.naturalWidth,img.naturalHeight), g=c.getContext('2d');
+  g.drawImage(img,0,0);
+  g.globalCompositeOperation='saturation'; g.globalAlpha=.5; g.fillStyle='#808080'; g.fillRect(0,0,c.width,c.height); g.globalAlpha=1;
+  g.globalCompositeOperation='destination-in'; g.drawImage(img,0,0);
+  g.globalCompositeOperation='source-atop';
+  g.fillStyle=`rgba(0,4,16,${[.66,.5,.34][tier]})`; g.fillRect(0,0,c.width,c.height);
+  return c;
+}
+const wrap=(v,size,pad)=>((v+pad)%(size+2*pad)+(size+2*pad))%(size+2*pad)-pad;
+function bodyTick(t){
+  const c=$('parts'), vw=innerWidth, vh=innerHeight, d=Math.min(1.5,window.devicePixelRatio||1);
+  if(c.width!==Math.round(vw*d)||c.height!==Math.round(vh*d)){ c.width=Math.round(vw*d); c.height=Math.round(vh*d); }
+  const g=c.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,c.width,c.height);
+  const s=calm?0:t/1000;
+  for(const b of bodies){
+    const img=PART_SRC[b.id]; if(!img.complete||!img.naturalWidth) continue;
+    if(!b.spr) b.spr=sprite(img,b.tier);
+    const k=b.size/Math.max(img.naturalWidth,img.naturalHeight), w=img.naturalWidth*k, h=img.naturalHeight*k, v=[4,7,11][b.tier];
+    const x=wrap(b.x-s*v*.55+(calm?0:Math.sin(s/9+b.ph)*18), vw, b.size*.7);
+    const y=wrap(b.y-s*v+(calm?0:Math.cos(s/11+b.ph)*14), vh, b.size*.7);
+    const a=b.a+s*b.spin, cs=Math.cos(a)*d, sn=Math.sin(a)*d;
+    g.setTransform(cs,sn,-sn,cs,x*d,y*d); g.drawImage(b.spr,-w/2,-h/2,w,h);
+  }
+  /* sink whatever passes under the windows */
+  for(const id of ['news','prophecy']){
+    const el=$(id); if(!el.offsetWidth || el.classList.contains('gone') || getComputedStyle(el).visibility==='hidden') continue;
+    const r=el.getBoundingClientRect(), rx=r.width*.72, ry=r.height*.85;
+    g.setTransform(d*rx,0,0,d*ry,(r.left+r.width/2)*d,(r.top+r.height/2)*d);
+    const rg=g.createRadialGradient(0,0,0,0,0,1.25);
+    rg.addColorStop(0,'rgba(0,0,0,.75)'); rg.addColorStop(.65,'rgba(0,0,0,.55)'); rg.addColorStop(1,'rgba(0,0,0,0)');
+    g.globalAlpha=id==='news'&&rot? Math.max(0,1-(t-rot.t0)/ROT_MS) : 1;
+    g.fillStyle=rg; g.fillRect(-1.3,-1.3,2.6,2.6); g.globalAlpha=1;
+  }
+}
+
+/* ===================== the head: a slow float, rarely a soft loss of focus ===================== */
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function headTick(t){
+  const x=calm?0:Math.sin(t/4100)*11+Math.sin(t/1900)*3, y=calm?0:Math.sin(t/2700)*10;
+  const blur=calm?0:Math.pow(Math.max(0,Math.sin(t/2900)),24)*1.6;
+  const el=$('head');
+  el.style.transform=`translate(${x.toFixed(2)}px,${y.toFixed(2)}px) rotate(${(calm?0:Math.sin(t/5200)*1.6).toFixed(2)}deg) skew(${(calm?0:Math.sin(t/3300)*.9).toFixed(3)}deg) scale(${(1+(calm?0:.012*Math.sin(t/3900))).toFixed(4)})`;
+  const f=blur>.15?`blur(${blur.toFixed(1)}px)`:'none'; if(el.style.filter!==f) el.style.filter=f;
+  return {x,y};
+}
+/* head size and place: high on the page; on phones, above the news */
+let headPos={x:0,y:0,h:400};
+const headIdeal=()=>Math.max(150,Math.min(300,innerHeight*.31,innerWidth*.2));
+function layoutHead(maxH){
+  const vw=innerWidth, vh=innerHeight; let h,y;
+  if(vw>760){ h=Math.min(headIdeal(),maxH||1e4); y=h/2+8; }
+  else { h=Math.max(84,Math.min(vw*.44,vh*.24,maxH||1e4)); y=h/2+4; }
+  headPos={x:vw/2,y,h};
+  document.documentElement.style.setProperty('--hh',h+'px'); $('oracle').style.top=y+'px';
+}
+
+/* the news barely drifts; the prophecy floats more freely */
+let sway={news:{x:0,y:0},prophecy:{x:0,y:0}};
+/* diffusion hops through the standing phrase: each next word is one, two, four or six places on (at random),
+   softens for a moment and comes back. A short quick run, a breath, another. One-off animations, nothing is left behind */
+let waveAt=0, waveI=0, waveLeft=0;
+const HOPS=[1,2,4,6];
+function waveTick(t,P){
+  if(!P.classList.contains('say')){ waveAt=t+3200; waveLeft=0; return; }    // first let the phrase gather and stand
+  if(t<waveAt) return;
+  const words=P.querySelectorAll('.w,.kw'), n=words.length; if(!n) return;
+  if(!waveLeft){ waveLeft=Math.ceil(n*(.45+Math.random()*.35)); waveI=Math.floor(Math.random()*n); }
+  else waveI=(waveI+HOPS[Math.floor(Math.random()*HOPS.length)])%n;
+  const el=words[waveI], k=el.classList.contains('kw');
+  if(el.animate) el.animate([{filter:'blur(0em)',opacity:1},{filter:`blur(${k?.07:.22}em)`,opacity:k?.8:.5,offset:.4},{filter:'blur(0em)',opacity:1}],
+    {id:'wave', duration:k?620:460, easing:'ease-in-out'});
+  waveAt=t+(--waveLeft? 45+Math.random()*55 : 900+Math.random()*1300);
+}
+function silkTick(t){
+  if(calm) return;
+  const amp=isNarrow()?.5:1, P=$('prophecy'), N=$('news');
+  sway.news.x=amp*(4*Math.sin(t/3100+2.4)+1.5*Math.sin(t/1700));
+  sway.news.y=amp*(5*Math.sin(t/2600+4)+1.2*Math.sin(t/1130));
+  sway.prophecy.x=amp*(5*Math.sin(t/2300)+2*Math.sin(t/1270+1));
+  sway.prophecy.y=amp*(4.5*Math.sin(t/1850+2)+1.5*Math.sin(t/970));
+  [['news',N],['prophecy',P]].forEach(([id,el])=>{ el.style.translate=`${sway[id].x.toFixed(2)}px ${sway[id].y.toFixed(2)}px`; });
+  P.style.rotate=(amp*.65*Math.sin(t/2900)).toFixed(3)+'deg';
+  N.style.rotate=(amp*.35*Math.sin(t/3500+1.6)).toFixed(3)+'deg';
+  waveTick(t,P);
+  drawCable();
+}
+
+/* ===================== window layout: instant "cut" teleport + one thread from the circled word ===================== */
+const isNarrow=()=>innerWidth<=760;
+/* a long anchor word is narrowed so the thread still has room to reach it */
+function fitAnchor(){
+  const P=$('prophecy'), k=P.querySelector('.kw'); if(!k) return;
+  sizeAnchor(k);
+  k.style.fontSize=''; const max=P.clientWidth-72;
+  if(k.offsetWidth>max) k.style.fontSize=(parseFloat(getComputedStyle(k).fontSize)*max/k.offsetWidth).toFixed(1)+'px';
+}
+/* stacked: face, then the prophecy right under it, then the news. The prophecy stays large: it widens first,
+   then the news shows fewer lines and the face gives room, and only then the type shrinks.
+   Very short screens (phone on its side) can't stack three storeys: there the two stand side by side. */
+let stacked=true;
+function fitScene(){
+  const R=document.documentElement, P=$('prophecy'), N=$('news'), vw=innerWidth, vh=innerHeight;
+  const set=(k,v)=>R.style.setProperty(k,v), reset=()=>['--fs','--pfs','--nl','--pw'].forEach(v=>R.style.removeProperty(v));
+  reset(); stacked=true;
+  const base=parseFloat(getComputedStyle(R).getPropertyValue('--fs'));
+  const pfs0=isNarrow()? 25 : Math.max(26,Math.min(36,vw*.025));
+  let fs=base, pfs=pfs0, nl=isNarrow()?6:7;
+  set('--pfs',pfs+'px');
+  if(isNarrow()){
+    fitAnchor();
+    for(let i=0;i<60 && N.offsetHeight+P.offsetHeight+160>vh;i++){       // 160: smallest face, globe lane, margins
+      if(nl>4) set('--nl',--nl);
+      else if(pfs>fs*1.35) set('--pfs',(pfs-=.5)+'px');
+      else if(nl>2) set('--nl',--nl);
+      else if(fs>11){ set('--fs',(fs-=.5)+'px'); set('--pfs',(pfs=fs*1.35)+'px'); }
+      else if(pfs>13) set('--pfs',(pfs-=.5)+'px');
+      else break;
+      fitAnchor();
+    }
+    return;
+  }
+  let hh=headIdeal(), pw=Math.round(Math.min(820,vw*.62)); const pwMax=Math.min(1040,vw*.8);
+  set('--pw',pw+'px'); fitAnchor();
+  const tooTall=()=>hh+8+12+P.offsetHeight+34+N.offsetHeight+14>vh;
+  for(let i=0;i<120 && tooTall();i++){
+    if(pw+30<=pwMax) set('--pw',(pw+=30)+'px');
+    else if(nl>4) set('--nl',--nl);
+    else if(hh>190) hh-=8;
+    else if(pfs>fs*1.7) set('--pfs',(pfs-=1)+'px');
+    else if(nl>3) set('--nl',--nl);
+    else if(hh>140) hh-=6;
+    else if(pfs>fs*1.4) set('--pfs',(pfs-=.5)+'px');
+    else if(fs>14) set('--fs',(fs-=.5)+'px');
+    else { stacked=false; break; }
+    fitAnchor();
+  }
+  if(stacked){ layoutHead(hh); return; }
+  reset(); fs=base; pfs=pfs0; nl=7; set('--pfs',pfs+'px'); set('--pw',Math.round(vw*.46)+'px'); layoutHead(); fitAnchor();
+  for(let i=0;i<80 && Math.max(N.offsetHeight,P.offsetHeight)+headPos.h+36>vh;i++){
+    if(nl>3) set('--nl',--nl);
+    else if(headPos.h>110) layoutHead(headPos.h-8);
+    else if(pfs>fs*1.3) set('--pfs',(pfs-=.5)+'px');
+    else if(fs>10){ set('--fs',(fs-=.5)+'px'); set('--pfs',(pfs=fs*1.3)+'px'); }
+    else break;
+    fitAnchor();
+  }
+}
+/* every new scene the news moves somewhere else under the prophecy; `keep` (resize, fonts) holds its place */
+let spot=null;
+const rand=(a,b)=>a+Math.random()*Math.max(0,b-a);
+function applySpot(s){
+  chromeWord();
+  const set=(el,x,y)=>{ el.style.left=Math.round(x)+'px'; el.style.top=Math.round(y)+'px'; };
+  set($('news'),s.n.x,s.n.y); set($('prophecy'),s.p.x,s.p.y); set($('globe'),s.g.x-s.n.x,s.g.y-s.n.y);
+  spot=s;
+}
+function placeWindows(keep){
+  const P=$('prophecy'), N=$('news'), G=$('globe'); const vw=innerWidth, vh=innerHeight, m=14;
+  const pw=P.offsetWidth, ph=P.offsetHeight, nw=N.offsetWidth, nh=N.offsetHeight, gw=G.offsetWidth, gh=G.offsetHeight;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const held=keep&&spot;
+  /* k: news left / middle / right, never the same twice; u, v: small jitter */
+  const k=held? spot.k : [-1,0,1].filter(x=>!spot||x!==spot.k)[Math.floor(Math.random()*(spot?2:3))];
+  const u=held? spot.u : Math.random(), v=held? spot.v : Math.random();
+  if(isNarrow()){                                       // one column; the globe has its own lane above the news
+    const over=gh*.7;
+    layoutHead(vh-nh-ph-over-24);
+    const py=headPos.h+10, low=py+ph+over+4, ny=Math.max(py+ph+over, Math.min(vh-nh-6, low+v*Math.min(16,Math.max(0,vh-6-nh-low))));
+    const nx=8+u*Math.max(0,vw-nw-16);
+    return applySpot({k,u,v,d:-1, n:{x:nx,y:ny,w:nw,h:nh}, p:{x:(vw-pw)/2,y:py,w:pw,h:ph},
+      g:{x:nx+nw-gw-4, y:ny-over, w:gw, h:gh}});
+  }
+  if(stacked){
+    const py=headPos.h+20, low=py+ph+30;
+    const ny=Math.min(vh-nh-m, low+v*Math.min(50,Math.max(0,vh-m-nh-low)));
+    let nx=(vw-nw)/2+k*Math.min(vw*.19,(vw-nw)/2-m)+(u-.5)*40;
+    /* d: the side the thread climbs; the globe takes the other one */
+    let d=k;
+    if(!d){ const hr=hitEl&&hitEl.getBoundingClientRect(), nr=N.getBoundingClientRect(); d=hr&&hr.left+hr.width/2-nr.left>nr.width/2? 1 : -1; }
+    nx= d<0? clamp(nx,m,Math.max(m,vw-m-nw-gw+14)) : clamp(nx,Math.min(vw-m-nw,m+gw-14),vw-m-nw);
+    const gx=clamp(d<0? nx+nw-14 : nx-gw+14, 4, vw-gw-4);
+    const gy=Math.min(vh-gh-4, ny+Math.max(nh-gh,0)*u);
+    return applySpot({k,u,v,d, n:{x:nx,y:ny,w:nw,h:nh}, p:{x:(vw-pw)/2,y:py,w:pw,h:ph}, g:{x:gx,y:gy,w:gw,h:gh}});
+  }
+  const left=held? spot.left : !(spot&&spot.left), y=headPos.h+18;
+  const gap=clamp(vw-nw-pw-2*m,16,36), x0=Math.max(8,(vw-nw-pw-gap)/2);
+  const n={x:left?x0:x0+pw+gap, y:Math.min(vh-nh-6,y+10), w:nw, h:nh};
+  applySpot({k,u,v,left,d:left?-1:1, n, g:{x:left?n.x:n.x+nw-gw, y:Math.max(0,n.y-gh+10), w:gw, h:gh},
+    p:{x:left?x0+nw+gap:x0, y, w:pw, h:ph}});
+}
+/* ===================== the anchor word in liquid chrome ===================== */
+/* Own letters, not a font: tall narrow strips of foil. Each stroke = [curve, widths along it].
+   Cap height 100 units. A width that changes sign is a twist: the strip pinches and shows its other face */
+const TW_L=[16,8,-5,-11,-18], TW_R=[-17,-8,5,10,17], BAR=[9,5,13];
+const stemAt=(x,w)=>[`M${x} 0C${x-4} 34 ${x+4} 66 ${x} 100`, w||TW_L];
+const GLYPH={
+ A:[52,[['M27 0C22 36 13 66 7 100',[7,13,-4,-17]],['M25 0C31 34 39 66 46 100',[8,-5,13,18]],['M13 70C23 63 31 72 40 65',BAR]]],
+ B:[44,[stemAt(10),['M7 7C28 -6 42 9 37 27C34 42 24 48 11 49',[7,14,5]],['M11 49C32 40 47 57 42 76C38 97 22 104 7 94',[5,-17,7]]]],
+ C:[45,[['M43 16C36 -5 13 -4 8 26C3 52 6 95 25 99C34 101 42 94 45 83',[15,6,16,13,-4,-9,-14]]]],
+ D:[48,[stemAt(10),['M6 8C32 -7 48 18 46 49C45 82 29 105 7 93',[7,9,-18,-9,8]]]],
+ E:[41,[stemAt(11),['M8 7C19 3 30 8 41 2',[8,5,14]],['M12 52C20 49 27 50 35 47',[7,5,13]],['M8 93C19 98 31 91 42 92',[8,5,15]]]],
+ F:[40,[stemAt(11),['M8 7C19 3 30 8 41 2',[8,5,14]],['M12 52C20 49 27 50 35 47',[7,5,13]]]],
+ G:[47,[['M43 16C36 -5 13 -4 8 26C3 52 6 95 25 99C33 101 40 96 43 88',[15,6,16,11,7]],['M43 52C39 68 46 84 42 101',[17,6,-10]],['M27 57C33 52 38 57 46 52',BAR]]],
+ H:[47,[stemAt(10),stemAt(38,TW_R),['M12 53C20 47 28 56 37 48',BAR]]],
+ I:[22,[stemAt(11,[18,9,-4,-10,-19])]],
+ J:[37,[['M29 0C26 34 34 66 28 87C22 104 8 103 3 84',[18,7,-5,-15,-9]]]],
+ K:[46,[stemAt(10),['M45 0C36 24 24 44 11 57',[18,6,7]],['M20 46C29 60 33 84 46 100',[5,-10,-18]]]],
+ L:[43,[stemAt(11),['M7 93C20 101 32 92 44 83',[9,7,17]]]],
+ M:[62,[['M9 100C6 66 14 36 12 0',[17,8,-4,-10]],['M12 0C19 24 24 46 31 68',[11,-5,-10]],['M31 68C37 46 43 24 50 0',[8,6,14]],['M50 0C49 34 56 66 53 100',TW_R]]],
+ N:[48,[stemAt(10,[13,6,-9]),['M9 0C21 30 30 70 40 100',[10,15,13,8]],stemAt(39,[-11,-6,12])]],
+ O:[47,[['M26 1C9 0 4 27 5 51C6 79 11 99 25 99',[5,18,6]],['M22 1C40 0 45 24 43 50C42 78 37 100 22 99',[-5,-17,-6]]]],
+ P:[43,[stemAt(10),['M7 8C29 -7 46 10 41 31C37 50 22 56 10 52',[7,17,6]]]],
+ Q:[49,[['M26 1C9 0 4 27 5 51C6 79 11 99 25 99',[5,18,6]],['M22 1C40 0 45 24 43 50C42 78 37 100 22 99',[-5,-17,-6]],['M24 76C32 86 36 104 50 102',[4,9,15]]]],
+ R:[46,[stemAt(10),['M7 8C29 -7 45 9 40 29C36 47 23 54 11 52',[7,16,5]],['M21 52C31 66 30 88 47 100',[5,-10,-18]]]],
+ S:[46,[['M42 11C32 -5 7 0 9 25C11 46 40 50 39 74C38 100 13 108 2 87',[15,6,16,9,-14,-6,-17]]]],
+ T:[46,[['M0 10C14 -1 30 15 46 2',[15,6,-4,-14]],['M23 9C19 40 28 70 23 100',[10,5,-8,-19]]]],
+ U:[46,[['M9 0C11 36 0 96 24 99',[18,7,-8,-11]],['M38 0C36 36 47 96 21 99',[-18,-7,9,10]]]],
+ V:[50,[['M6 0C13 34 19 70 27 100',[19,8,-5,-12]],['M46 0C39 32 33 70 24 100',[-16,-6,8,10]]]],
+ W:[72,[['M5 0C9 34 13 70 20 100',[17,-6,-10]],['M20 100C26 72 30 46 37 16',[9,5,12]],['M35 16C42 46 46 72 53 100',[11,-7,-9]],['M53 100C60 70 63 34 68 0',[-10,6,17]]]],
+ X:[48,[['M5 0C18 30 27 70 45 100',[17,6,-6,-17]],['M43 0C30 28 20 72 3 100',[-14,-5,6,15]]]],
+ Y:[48,[['M3 0C9 24 16 40 25 52',[17,6,-9]],['M45 0C39 24 32 40 23 52',[-15,-6,9]],['M24 48C20 66 28 82 24 100',[11,-6,-17]]]],
+ Z:[44,[['M4 9C16 0 29 13 42 3',[15,6,9]],['M41 4C29 34 16 66 4 96',[9,17,-5,-12]],['M3 95C17 104 29 87 44 92',[9,6,16]]]],
+ '-':[26,[['M2 56C10 49 17 59 25 51',[11,6,13]]]],
+ "'":[13,[['M8 0C9 8 6 16 3 23',[13,3]]]],
+ ',':[13,[['M7 88C10 96 7 106 2 112',[13,3]]]],
+ ' ':[20,[]]};
+const GAP=13, CPAD=10, UNIT=.012;                   // units between letters, side room, one unit in em
+const glyphText=t=>t.toUpperCase().replace(/\u2212/g,'-');
+const wordUnits=t=>[...glyphText(t)].reduce((a,c)=>a+(GLYPH[c]||GLYPH[' '])[0]+GAP,2*CPAD-GAP);
+/* the box takes the width of the drawn letters; the real text stays inside, unseen */
+function sizeAnchor(k){
+  if(k.querySelector('.kt')) return;
+  const s=document.createElement('span'); s.className='kt'; s.textContent=k.textContent;
+  k.textContent=''; k.appendChild(s); k.style.width=(wordUnits(s.textContent)*UNIT).toFixed(3)+'em';
+}
+/* what the metal mirrors: white softbox, steel, hard black horizon, white again. One period, read round and round */
+const ENV=(()=>{ const P=[[0,.6],[.07,.94],[.15,.56],[.28,.46],[.325,.05],[.385,.04],[.42,.97],[.47,.72],[.55,.45],[.66,.57],[.725,1],[.775,.74],[.815,.1],[.86,.04],[.91,.5],[1,.6]];
+  const a=new Float32Array(1024); for(let i=0,j=1;i<1024;i++){ const t=i/1024; while(P[j][0]<t) j++;
+    const [x0,y0]=P[j-1], [x1,y1]=P[j]; let u=(t-x0)/(x1-x0); u=u*u*(3-2*u); a[i]=y0+(y1-y0)*u; } return a; })();
+const env=s=>ENV[((s%1)+1)*1024&1023];
+/* width along the stroke: eased between the given values */
+function widthAt(w,t){ const n=w.length-1, i=Math.min(n-1,Math.floor(t*n)), f=t*n-i; return w[i]+(w[i+1]-w[i])*(.5-.5*Math.cos(f*Math.PI))*.7+(w[i+1]-w[i])*f*.3; }
+const smooth=(a,b,x)=>{ const t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
+/* one stroke into the pixel buffer: a mesh (NS along, NU across) with flared, hollow-cut ends */
+function strip(buf,W,H,stroke,map,scale,seed){
+  const n=stroke[0].match(/-?[\d.]+/g).map(Number), ws=stroke[1], NS=64, NU=8, V=[];
+  const bez=(t,i)=>{ const u=1-t; return u*u*u*n[i]+3*u*u*t*n[i+2]+3*u*t*t*n[i+4]+t*t*t*n[i+6]; };
+  const segs=(n.length-2)/6, at=(s,i)=>{ const k=Math.min(segs-1,Math.floor(s*segs)), t=s*segs-k, o=k*6, q=1-t;
+    return q*q*q*n[o+i]+3*q*q*t*n[o+i+2]+3*q*t*t*n[o+i+4]+t*t*t*n[o+i+6]; };
+  let wmax=0; ws.forEach(v=>wmax=Math.max(wmax,Math.abs(v)));
+  for(let a=0;a<=NS;a++){ const t=a/NS, x=at(t,0), y=at(t,1);
+    let tx=at(Math.min(1,t+.006),0)-at(Math.max(0,t-.006),0), ty=at(Math.min(1,t+.006),1)-at(Math.max(0,t-.006),1); const l=Math.hypot(tx,ty)||1; tx/=l; ty/=l;
+    const sw=widthAt(ws,t), flare=1+.16*(Math.pow(1-t,6)+Math.pow(t,6)), half=Math.hypot(sw*1.12,4.2)*flare*.55;
+    const turn=Math.acos(Math.max(-1,Math.min(1,sw/wmax)));
+    for(let b=0;b<=NU;b++){ const u=b/NU*2-1;
+      /* ends: the corners run past the middle, on a slant */
+      const cut=(u*u*.14-.12*Math.pow(u,8)-.05+u*.14*(seed%2?1:-1))*half*(Math.pow(t,16)-Math.pow(1-t,16));
+      const p=map(x-ty*u*half+tx*cut, y+tx*u*half+ty*cut);
+      V.push({x:p[0],y:p[1],u,t,turn,half,nx:-ty,ny:tx,Y:(y+tx*u*half)/100}); } }
+  const tri=(A,B,C)=>{
+    const d=(B.y-C.y)*(A.x-C.x)+(C.x-B.x)*(A.y-C.y); if(Math.abs(d)<1e-6) return;
+    const x0=Math.max(0,Math.floor(Math.min(A.x,B.x,C.x))), x1=Math.min(W-1,Math.ceil(Math.max(A.x,B.x,C.x)));
+    const y0=Math.max(0,Math.floor(Math.min(A.y,B.y,C.y))), y1=Math.min(H-1,Math.ceil(Math.max(A.y,B.y,C.y)));
+    for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){
+      const l1=((B.y-C.y)*(x+.5-C.x)+(C.x-B.x)*(y+.5-C.y))/d, l2=((C.y-A.y)*(x+.5-C.x)+(A.x-C.x)*(y+.5-C.y))/d, l3=1-l1-l2;
+      if(l1<-.002||l2<-.002||l3<-.002) continue;
+      const u=A.u*l1+B.u*l2+C.u*l3, t=A.t*l1+B.t*l2+C.t*l3, turn=A.turn*l1+B.turn*l2+C.turn*l3, Y=A.Y*l1+B.Y*l2+C.Y*l3;
+      /* a rounded cross-section turned by the twist, plus a slow liquid wobble and the room's horizon */
+      const bend=Math.asin(Math.max(-1,Math.min(1,u*.96)));
+      const s=bend*.17+turn*.21+.075*Math.sin(t*6.1+seed*1.7+u*1.3)+Y*.2+seed*.137+.3*(Math.pow(t,7)+Math.pow(1-t,7));   // the flared ends catch the light in flat bands
+      let lum=env(s);
+      /* bevel: a bright lip on the side facing the light, a black groove just inside it */
+      const lit=(A.nx*u*-.55+A.ny*u*-.83), au=Math.abs(u), px=A.half*scale;
+      const rim=1-Math.min(1.3*scale,px*.14)/px, groove=rim-Math.min(2.4*scale,px*.2)/px;
+      if(au>groove) lum*=.16+.84*smooth(rim,groove,au)*.3;
+      if(au>rim) lum=lit>0? .96 : .42+.3*Math.sin(t*9+seed);
+      if(au>1-.55*scale/px || Math.min(t,1-t)<.006) lum*=.45;                               // hairline dark contour
+      /* hot spots */
+      const h=u+.42*(A.nx<0?-1:1)+.12*Math.sin(t*5+seed);
+      lum+=Math.exp(-h*h*45)*Math.pow(Math.max(0,Math.sin(t*8.4+seed*2.3)),3)*.9;
+      lum=Math.max(0,Math.min(1,(lum-.5)*1.1+.52));
+      const o=(y*W+x)*4; buf[o]=8+lum*244; buf[o+1]=10+lum*244; buf[o+2]=15+lum*240; buf[o+3]=255;
+    } };
+  for(let a=0;a<NS;a++) for(let b=0;b<NU;b++){ const i=a*(NU+1)+b, j=i+NU+1; tri(V[i],V[i+1],V[j]); tri(V[i+1],V[j+1],V[j]); }
+}
+/* drawn once per scene and size, then laid under the box as a picture */
+function chromeWord(){
+  const k=document.querySelector('#ptail .kw'); if(!k) return;
+  const fs=parseFloat(getComputedStyle(k).fontSize), w=k.offsetWidth, h=k.offsetHeight;
+  const text=glyphText(k.textContent), key=text+'|'+fs+'|'+w+'|'+h;
+  if(!w || k.dataset.chrome===key) return;
+  const pad=Math.ceil(fs*.24), out=Math.min(Math.max(2,Math.min(3,window.devicePixelRatio||1)),1900/(w+2*pad)), R=out*1.4;
+  const W=Math.ceil((w+2*pad)*R), H=Math.ceil((h+2*pad)*R), c=mkCanvas(W,H), g=c.getContext('2d');
+  const im=g.createImageData(W,H), unit=fs*UNIT, scale=unit*R, top=pad+(h-100*unit)/2, total=wordUnits(k.textContent)*unit;
+  let x=pad+(w-total)/2+CPAD*unit, seed=hashStr(text)%97;
+  for(const ch of text){ const [gw,strokes]=GLYPH[ch]||GLYPH[' '], x0=x;
+    for(const st of strokes){ seed++; const ph=seed*.9;
+      /* the molten sway: the whole letter wavers a little on its way down */
+      strip(im.data,W,H,st,(px,py)=>[(x0+(px+1.3*Math.sin(py/100*5.2+x0*.05))*unit)*R,
+        (top+py*unit)*R], scale, seed); }
+    x+=(gw+GAP)*unit; }
+  g.putImageData(im,0,0);
+  const o=mkCanvas(Math.round((w+2*pad)*out),Math.round((h+2*pad)*out)), og=o.getContext('2d');
+  og.imageSmoothingQuality='high';
+  og.shadowColor='rgba(0,0,0,.95)'; og.shadowBlur=5*out; og.shadowOffsetY=2*out; og.drawImage(c,0,0,o.width,o.height);
+  og.shadowColor='rgba(205,220,245,.28)'; og.shadowBlur=9*out; og.shadowOffsetY=0; og.drawImage(c,0,0,o.width,o.height);
+  k.style.setProperty('--chrome',`url("${o.toDataURL()}")`); k.style.setProperty('--cpad',pad+'px');
+  k.classList.add('chrome'); k.dataset.chrome=key;
+}
+
+/* a polyline with soft corners */
+function softLine(pts,r){
+  let out='';
+  for(let i=1;i<pts.length-1;i++){
+    const [ax,ay]=pts[i-1], [bx,by]=pts[i], [cx,cy]=pts[i+1];
+    const l1=Math.hypot(bx-ax,by-ay), l2=Math.hypot(cx-bx,cy-by); if(l1<.5||l2<.5) continue;
+    const r1=Math.min(r,l1/2), r2=Math.min(r,l2/2);
+    out+=` L${bx+(ax-bx)*r1/l1} ${by+(ay-by)*r1/l1} Q${bx} ${by} ${bx+(cx-bx)*r2/l2} ${by+(cy-by)*r2/l2}`;
+  }
+  const e=pts[pts.length-1]; return out+` L${e[0]} ${e[1]}`;
+}
+/* the found word and the single seam: word -> gap under its line -> margin of the news island -> the large word */
+let hitEl=null;
+function drawCable(){
+  if(!hitEl) return;
+  const N=$('news'), P=$('prophecy'), w=hitEl.getBoundingClientRect();
+  const box=el=>{ const s=sway[el.id], l=el.offsetLeft+s.x, t=el.offsetTop+s.y; return {l,t,r:l+el.offsetWidth,b:t+el.offsetHeight}; };
+  const n=box(N), p=box(P), cx=w.left+w.width/2, cy=w.top+w.height/2;
+  const ww=hitEl.offsetWidth, wh=hitEl.offsetHeight, rx=ww/2+3; // unscaled size: the beat must not shake the thread
+  const k_=P.querySelector('.kw'); if(!k_) return;
+  const ky=p.t+k_.offsetTop+k_.offsetHeight*.52, kl=p.l+k_.offsetLeft-16, kr=p.l+k_.offsetLeft+k_.offsetWidth+16;
+  const side=stacked||isNarrow()? 0 : p.l>n.r-20? 1 : -1;      // side by side only on very short screens
+  const d=side? (cx>(n.l+n.r)/2?1:-1) : spot.d;
+  const gy=cy+wh/2, sx=cx+d*rx*0.55, mx=d>0? n.r-6 : n.l+6; // line gap and side margin
+  let path=`M${sx} ${cy+wh*.42} Q${sx+d*3} ${gy} ${sx+d*9} ${gy}`, end;
+  if(side){
+    const ex=side>0?p.l:p.r; end=[side>0?kl:kr, ky];
+    const k=Math.max(30,Math.abs(ex-mx)*0.55);
+    path+=` L${mx-d*6} ${gy} C${mx+side*k} ${gy} ${ex-side*k} ${ky} ${ex} ${ky} L${end[0]} ${ky}`;   // the anchor's line is empty
+  } else {
+    /* up from the news: through the lane above it, round the widest line of the phrase, into the anchor's empty line */
+    const xs=[...P.querySelectorAll('.w,.kw')].map(e=>d>0? e.offsetLeft+e.offsetWidth : e.offsetLeft);
+    const edge=p.l+(d>0? Math.max(...xs)+22 : Math.min(...xs)-22);
+    const X=Math.max(6,Math.min(innerWidth-6, d>0? Math.max(edge,mx) : Math.min(edge,mx)));
+    const lane=Math.min(n.t-3, Math.max(p.b+2, n.t-16));
+    end=[d>0?kr:kl, ky];
+    const pts=[[sx+d*9,gy],[mx,gy]];
+    if(Math.abs(X-mx)>1) pts.push([mx,lane],[X,lane]);
+    pts.push([X,ky],end);
+    path+=softLine(pts,16);
+  }
+  ['cb-glow','cb-line','cb-flow'].forEach(id=>$(id).setAttribute('d',path));
+  $('cb-b').setAttribute('cx',end[0]); $('cb-b').setAttribute('cy',end[1]);
+  $('cb-bi').setAttribute('x',end[0]-3); $('cb-bi').setAttribute('y',end[1]-3);
+}
+/* the one trigger word (only the field that matched is highlighted): make sure it is on screen */
+function pickHit(){
+  const el=document.querySelector('#news-title .hit')||document.querySelector('#news-text .hit');
+  [$('news-title'),$('news-text')].forEach(b=>b.scrollTop=0);
+  if(el){ el.classList.add('main'); const b=el.parentElement;
+    const lh=parseFloat(getComputedStyle(b).lineHeight); // scroll by whole lines so none is cut in half
+    if(el.offsetTop+el.offsetHeight>b.clientHeight) b.scrollTop=(Math.floor(el.offsetTop/lh)-1)*lh; }
+  return el;
+}
+addEventListener('resize',()=>{ fitScene(); if(hitEl) hitEl=pickHit(); placeWindows(true); drawCable(); });
+
+/* ===================== reveal ===================== */
+function highlight(text, stems){ return text.replace(/[A-Za-z]+/g, w=> stems.includes(stem(w))? `<span class="hit">${w}</span>` : w); }
+const pad=n=>String(n).padStart(2,'0');
+/* "If you dreamed about {word} — {meaning}", both taken from Miller's own sentences */
+const STRONG="(?:denotes?|foretells?|signifies|signify|indicates?|implies|imply|portends?|betokens?|prognosticates?|augurs?|forebodes?|presages?|foreshows?|foreshadows?|is indicative of|is prognostic of|is an? (?:[a-z]+ )?(?:sign|omen|foreboding|forewarning|warning|token) (?:of|that))";
+const WEAK="(?:means|predicts|warns|suggests|shows|omens|augurs|augers|signals|heralds|bespeaks|forbodes|dicates|insures|brings|represents|purports|promises|demands)"; // ordinary verbs too: only right after the comma
+const MARK=new RegExp('\\b(?:(?:may|might|will|usually|generally|also|often|always) )?'+STRONG+'\\b|,\\s*(?:it |this )?'+WEAK+'\\b','i');
+const sentences=t=>(t.replace(/de'bris/g,'debris').replace(/\. (?=denotes)/g,', ').replace(/\{sic\}|''/g,'').match(/[^.!?]+(?:[.!?]+|$)/g)||[t]).map(s=>s.trim()).filter(Boolean);
+/* the part before the interpretation: "To dream of a king" */
+const opening=s=>{ const m=MARK.exec(s), c=s.indexOf(','); return s.slice(0, m? m.index : c<0? s.length : c); };
+/* the article's plain case ("To dream of snakes, ...") beats a special one ("For a woman to dream that a dead snake...") */
+function mainSentence(e,list){
+  const own=new Set(tok(e.w).map(stem));
+  const plain=list.findIndex(s=>/^To (dream|see|behold)\b/i.test(s) && (MARK.test(s)||s.includes(',')) &&
+    tok(opening(s)).filter(x=>x.length>=3 && !STOP.has(x) && !/^(dream(s|ing)?|see(ing)?|behold|hear)$/.test(x)).every(x=>own.has(stem(x))));
+  return Math.max(0,plain);
+}
+/* the word as the article says it: "an election", "the new year", "passengers" */
+function subjectOf(e){
+  const head=e.w.toLowerCase().replace(/\u2212/g,'-'), list=sentences(e.t.replace(/\u2212/g,'-'));
+  const word='((?:a |an |the )?)('+head.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+"(?:es|s)?)(?![\\w'-])";
+  const m=new RegExp('\\b'+word,'i').exec(opening(list[mainSentence(e,list)])) ||
+    new RegExp('\\bto (?:dream|see|hear)(?: and hear)?(?: that you (?:are|see)(?: at| in)?| of seeing| of)? '+word,'i').exec(e.t);
+  return m? {art:m[1].toLowerCase(), word:m[2].toLowerCase()} : {art:'', word:head};
+}
+function meaningOf(s){
+  let who='', out=s;
+  const f=s.match(/^For ((?:(?!\bto\b)[^,])+?) to /i); if(f) who='for '+f[1].toLowerCase()+', ';
+  const m=MARK.exec(s);
+  if(m){
+    // keep Miller's verb and give it a subject: "it denotes", "it foretells"
+    let verb=m[0].replace(/^,\s*(?:it |this )?/,'').toLowerCase();
+    verb=verb.replace(/^(denote|foretell|indicate|portend|betoken|prognosticate|augur|forebode|presage|foreshow|foreshadow)\b/,'$1s').replace(/^signify\b/,'signifies').replace(/^imply\b/,'implies');
+    out='it '+verb+' '+s.slice(m.index+m[0].length).replace(/^[\s,:;]+/,'');
+  } else {
+    if(/^(To|For) /i.test(s)){
+      const is=s.match(/^[^,.]*\s((?:is|brings)\s.*)$/i);                         // "To dream of riding is unlucky"
+      const lead=s.match(/,\s*((?:you|your|if|and that|it|a|an|the|there|this|some|is|are|brings)\b.*)$/i); // the comma where the reading starts
+      if(is) out='it '+is[1]; else if(lead) out=lead[1].replace(/^and that /i,'if '); else if(s.includes(',')) out=s.slice(s.indexOf(',')+1).trim();
+      // never begin in the middle of the setup: "..., or eat cooked beef, anguish..." -> "anguish..."
+      while(/^(or|and|but)\b/i.test(out) && out.includes(',')) out=out.slice(out.indexOf(',')+1).trim();
+    }
+    out=out.replace(/^this (means|shows)\b/i,'it $1');
+    if(/^(is|are|brings|shows|means|warns|demands|predicts|suggests|promises|gives|augments|will|may)\b/i.test(out)) out='it '+out.charAt(0).toLowerCase()+out.slice(1);
+  }
+  if(!/^(I|God|Christ|Providence)\b/.test(out)) out=out.charAt(0).toLowerCase()+out.slice(1);
+  return who+out;
+}
+/* Miller sometimes restarts with our own opening ("If you dream of light, success..."): drop that restart.
+   Only when it sits at the very start, names the headword itself (compared by stems) and ends in a comma,
+   so "if you dream of a harlequin in ..." or "of being in hell" keep their meaning. */
+const RESTART=/^(?:if you dream(?:ed|t)? of|to dream of) (?:(?:a|an|the) )?([^,.;:!?]+),\s*(?:then )?/i;
+function dropRestart(out,head){
+  const m=RESTART.exec(out); if(!m) return out;
+  const key=t=>tok(t).map(stem).join(' '), said=key(m[1]);
+  return head.split(/\s+or\s+/i).some(h=>key(h)===said)? out.slice(m[0].length) : out;
+}
+function shortInterp(e){
+  const list=sentences(e.t), i=mainSentence(e,list);
+  let out=dropRestart(meaningOf(list[i]),e.w);
+  if(out.length>240){ const head=out.slice(0,220), k=Math.max(head.lastIndexOf(';'),head.lastIndexOf(',')); out=head.slice(0,k>80?k:head.lastIndexOf(' '))+'…'; }
+  // one more sentence if it continues the thought; a new "To dream..." case or "See Water." does not
+  const next=list[i+1];
+  if(next && !out.endsWith('…') && !/^(To|For|See|Young|A young)\b/i.test(next) && out.length+next.length<=210) out+=' '+next;
+  return out;
+}
+let timers=[];
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+/* leave a fading copy of the finished scene behind (no ids, so the live nodes stay the only targets) */
+function leaveGhosts(){
+  document.querySelectorAll('.ghost').forEach(g=>g.remove());
+  const live=[$('news'),$('prophecy'),$('cable')];
+  if(!live[0].classList.contains('on')) return false;
+  live.forEach(el=>{
+    if(el.id==='prophecy' && el.classList.contains('wait')) return;
+    const g=el.cloneNode(true);
+    g.querySelectorAll('defs').forEach(n=>n.remove());
+    [g,...g.querySelectorAll('[id]')].forEach(n=>n.removeAttribute('id'));
+    const src=el.querySelector('canvas'), dst=g.querySelector('canvas');
+    if(src&&dst&&src.width) dst.getContext('2d').drawImage(src,0,0);
+    ['--fs','--pfs','--nl'].forEach(v=>{ const x=document.documentElement.style.getPropertyValue(v)||getComputedStyle(el).getPropertyValue(v); if(x) g.style.setProperty(v,x); });
+    g.classList.add('ghost'); g.setAttribute('aria-hidden','true');
+    el.parentNode.insertBefore(g,el);
+    setTimeout(()=>g.remove(),3500);
+  });
+  return true;
+}
+/* wrap each word of the phrase (not the anchor) so it can fade in on its own; the text is unchanged */
+function splitWords(P){
+  const pfx=P.querySelector('.pfx'); pfx.textContent=pfx.textContent;
+  [pfx,P.querySelector('.ptail')].forEach(root=>{
+    const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), list=[];
+    while(walk.nextNode()) if(!walk.currentNode.parentElement.classList.contains('kw')) list.push(walk.currentNode);
+    list.forEach(n=>n.replaceWith(...n.textContent.split(/(\s+)/).filter(Boolean).map(t=>{
+      if(!t.trim()) return document.createTextNode(t);
+      const s=document.createElement('span'); s.className='w'; s.textContent=t; return s; })));
+  });
+  // Miller's article ("a", "an") belongs to the opening line, so it is set like it
+  for(let n=P.querySelector('.kw').previousSibling; n; n=n.previousSibling) if(n.classList) n.classList.add('art');
+  const all=P.querySelectorAll('.w'), step=Math.max(55,Math.min(140,2200/all.length));
+  all.forEach((s,i)=>s.style.setProperty('--d',Math.round(i*step)+'ms'));
+  return all.length*step;
+}
+function reveal(item,m){
+  const e=m.e;
+  timers.forEach(clearTimeout); timers=[];
+  // the old scene dissolves as a copy; the live nodes reset to opacity 0 underneath
+  const P=$('prophecy'), card=$('news'), cable=$('cable');
+  const lag=leaveGhosts()? 1400 : 0;
+  P.classList.remove('open','say'); P.classList.add('wait'); cable.setAttribute('class','cable'); card.classList.remove('on');
+  card.style.setProperty('--in-delay',lag+'ms'); card.style.transition=''; rotReset();
+  // 1) the news island with its source and time
+  const now=new Date();
+  $('news-dt').textContent=feedLabel+' · '+pad(now.getDate())+'.'+pad(now.getMonth()+1)+' '+pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
+  $('news-tag').textContent=/LIVE/.test(feedLabel)?'LIVE':'FEED';
+  $('news-rubric').textContent=item.rubric||'FEED';
+  $('news-title').innerHTML=highlight(item.title, m.src==='title'? e._stems : []);
+  $('news-text').innerHTML=highlight(item.text, m.src==='text'? e._stems : []);
+  // prophecy text is prepared while the window is still closed
+  const sj=subjectOf(e);
+  $('ptail').innerHTML=` ${sj.art}<span class="kw">${sj.word}</span> — ${shortInterp(e)}`;
+  const gather=splitWords(P);
+  hitEl=pickHit(); fitScene(); hitEl=pickHit(); // second pass re-scrolls to the word at the final size
+  placeWindows();
+  void card.offsetWidth; card.classList.add('on'); drawCable();
+  makeSigil(e.w);
+  // 2) light the trigger word
+  later(()=>{ drawCable(); cable.setAttribute('class','cable on ringed'); if(hitEl) hitEl.classList.add('lit'); },lag+2400);
+  // 3) thread from the word
+  later(()=>{ drawCable(); cable.classList.add('linked'); },lag+3200);
+  // 4) at the end of the thread: the found word alone, large
+  later(()=>{ drawCable(); P.classList.remove('wait'); P.classList.add('open'); if(calm) P.classList.add('say');
+    if(window.__sfx) __sfx.chime(); },lag+3900);
+  // 5) the rest of the prophecy gathers round it, word by word
+  if(!calm) later(()=>P.classList.add('say'),lag+5100);
+  // 6) hold long enough to read both (by word count), then cross-fade into the next one
+  const words=($('news-title').textContent+' '+$('news-text').textContent+' '+P.querySelector('.ptext').textContent).trim().split(/\s+/).length;
+  const hold=Math.max(18000,Math.min(34000,words*360));
+  // 7) then a plain cross-fade into the next scene
+  const end=lag+(calm?3900:5100+gather+420)+2000+hold;
+  later(rotStart,end-ROT_LEAD-ROT_MS);           // the news clouds over first, the prophecy lingers
+  later(nextProphecy,end);
+}
+
+/* ===================== the story leaves as a cloud =====================
+   All of it is CSS (puff + haze); this only starts it, marks the block gone and clears it before the next scene */
+let rot=null;
+const ROT_MS=3200, ROT_LEAD=2000;       // gone this long before the prophecy starts to leave
+function rotReset(){
+  rot=null; const N=$('news');
+  N.classList.remove('rot','gone'); N.style.opacity='';
+}
+function rotStart(){
+  const N=$('news');
+  $('cable').classList.add('dim');                    // the thread loses its root with the text
+  if(calm){ N.style.transition='opacity 2s ease'; N.classList.add('gone'); return; }
+  N.style.setProperty('--rot',ROT_MS+'ms'); N.classList.add('rot'); rot={t0:performance.now()};
+}
+function rotTick(t){
+  if(rot && t-rot.t0>=ROT_MS){ $('news').classList.add('gone'); rot=null; }
+}
+
+/* ===================== scan loop ===================== */
+let running=false;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function nextProphecy(){
+  if(!NEWS.length) return;
+  if(!queue.length) queue=shuffle(NEWS.slice());
+  // find next item that matches
+  for(let tries=0; tries<NEWS.length; tries++){
+    if(!queue.length) queue=shuffle(NEWS.slice());
+    const item=queue.shift(); const m=match(item);
+    if(m){ reveal(item,m); return; }
+  }
+}
+
+/* ===================== live feed (best effort; blocked under artifact CSP) ===================== */
+async function tryLive(){
+  const FEED='https://feeds.bbci.co.uk/news/rss.xml';
+  const PROX=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+              u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
+  for(const p of PROX){ try{
+    const r=await fetch(p(FEED),{signal:AbortSignal.timeout(7000)}); if(!r.ok) continue;
+    const xml=new DOMParser().parseFromString(await r.text(),'text/xml');
+    const items=[...xml.querySelectorAll('item')].slice(0,40).map(it=>({
+      rubric:(it.querySelector('category')?.textContent||'BBC').toUpperCase(),
+      title:(it.querySelector('title')?.textContent||'').trim(),
+      text:(it.querySelector('description')?.textContent||'').replace(/<[^>]+>/g,'').trim()
+    })).filter(x=>x.title);
+    if(items.length>=3) return items;
+  }catch(e){} }
+  return null;
+}
+
+/* ===================== audio (Web Audio, procedural) ===================== */
+function initAudio(){
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
+  const ac=new AC(); const master=ac.createGain(); master.gain.value=0.5; master.connect(ac.destination);
+  // ambient drone
+  const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=700; lp.connect(master);
+  [55,55.4,82.5].forEach(f=>{ const o=ac.createOscillator(); o.type='sawtooth'; o.frequency.value=f;
+    const g=ac.createGain(); g.gain.value=0.12; o.connect(g); g.connect(lp); o.start();
+    const lfo=ac.createOscillator(); lfo.frequency.value=0.07+Math.random()*0.1; const lg=ac.createGain(); lg.gain.value=0.05;
+    lfo.connect(lg); lg.connect(g.gain); lfo.start(); });
+  // upper voices: laptop and phone speakers can barely play 55 Hz
+  [[165,.07],[220.6,.05],[329.6,.022]].forEach(([f,v])=>{ const o=ac.createOscillator(); o.type='triangle'; o.frequency.value=f;
+    const g=ac.createGain(); g.gain.value=v; o.connect(g); g.connect(master); o.start();
+    const lfo=ac.createOscillator(); lfo.frequency.value=0.05+Math.random()*0.08; const lg=ac.createGain(); lg.gain.value=v*.6;
+    lfo.connect(lg); lg.connect(g.gain); lfo.start(); });
+  let lastPop=0;
+  function pop(){ if(ac.state!=='running') return; const now=ac.currentTime; if(now-lastPop<0.04) return; lastPop=now;
+    const o=ac.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(600+Math.random()*700,now);
+    o.frequency.exponentialRampToValueAtTime(180,now+0.12);
+    const g=ac.createGain(); g.gain.setValueAtTime(0.14,now); g.gain.exponentialRampToValueAtTime(0.001,now+0.14);
+    o.connect(g); g.connect(master); o.start(now); o.stop(now+0.16); }
+  function chime(){ if(ac.state!=='running') return; const now=ac.currentTime; [523.25,659.25,783.99,1046.5].forEach((f,i)=>{
+    const o=ac.createOscillator(); o.type='triangle'; o.frequency.value=f;
+    const g=ac.createGain(); const t=now+i*0.07; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.12,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.001,t+0.9); o.connect(g); g.connect(master); o.start(t); o.stop(t+1); }); }
+  return {ac,pop,chime};
+}
+
+/* ===================== boot ===================== */
+async function load(){
+  DICT=await (await fetch('sonnik_en.json')).json(); buildIndex();
+  // 1) news_en.json built by the Action (may 404)  2) live BBC via CORS proxy  3) demo fallback
+  try{ const r=await fetch('news_en.json'); if(r.ok){ const a=await r.json(); if(Array.isArray(a)&&a.length>=3){ NEWS=a; feedLabel='BBC·LIVE'; return; } } }catch(e){}
+  let live=await tryLive();
+  if(live){ NEWS=live; feedLabel='BBC·LIVE'; }
+  else { NEWS=await (await fetch('news_en_fallback.json')).json(); feedLabel='DEMO·FEED'; }
+}
+function start(){
+  if(running) return; running=true;
+  nextProphecy();
+}
+resize(); requestAnimationFrame(fxTick);
+load().then(start);
+/* no cover: sound unlocks on the first gesture anywhere. A touch 'pointerdown' does not count as
+   activation, so the listeners stay until the context is really running */
+const UNLOCK=['pointerdown','pointerup','mousedown','touchend','click','keydown'];
+let greeted=false;
+function soundState(){
+  const on=!!window.__sfx && __sfx.ac.state==='running';
+  $('sndhint').classList.toggle('off',on);
+  if(on && !greeted){ greeted=true; __sfx.chime(); }
+}
+function unlock(){
+  try{
+    if(!window.__sfx){ if(navigator.audioSession) navigator.audioSession.type='playback';
+      window.__sfx=initAudio(); if(!window.__sfx) return; __sfx.ac.onstatechange=soundState; }
+    if(__sfx.ac.state!=='running') __sfx.ac.resume().then(soundState,()=>{}); else soundState();
+  }catch(e){}
+}
+UNLOCK.forEach(e=>document.addEventListener(e,unlock,true));
+/* a web font that arrives late changes every measure: fit and place again */
+function refit(){ if(!hitEl) return; fitScene(); hitEl=pickHit(); if(hitEl && $('cable').classList.contains('ringed')) hitEl.classList.add('lit'); placeWindows(true); drawCable(); }
+if(document.fonts){ ['36px OracleText'].forEach(f=>document.fonts.load(f).catch(()=>{}));
+  document.fonts.ready.then(refit); document.fonts.addEventListener('loadingdone',refit); }
+</script>
+</body>
+</html>
