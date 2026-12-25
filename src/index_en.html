@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Oswald:wght@500;700&family=Roboto+Condensed:wght@400;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
 <style>
   /* the dream book's two faces live next to the page (SIL OFL, see assets/fonts/): no outside host needed */
-  @font-face{font-family:'OracleText'; src:url('assets/fonts/forum-latin-400-normal.woff2') format('woff2'); font-weight:400; font-display:swap}
-  @font-face{font-family:'OracleDisplay'; src:url('assets/fonts/cinzel-decorative-latin-400-normal.woff2') format('woff2'); font-weight:400; font-display:swap}
+  @font-face{font-family:'OracleText'; src:url('assets/fonts/tenor-sans-latin-400-normal.woff2') format('woff2'); font-weight:400; font-display:swap}
+  @font-face{font-family:'OracleDisplay'; src:url('assets/fonts/cinzel-decorative-latin-700-normal.woff2') format('woff2'); font-weight:700; font-display:swap}
   /* ===== black void, drifting UV fragments of different bodies, hairline windows ===== */
   :root{
-    --bg:#000; --white:#eafcff; --gold:#e9dec0; --cyan:#35e6ff; --dim:#7f8fbf;
+    --bg:#000; --white:#eafcff; --gold:#d9d9d3; --cyan:#35e6ff; --dim:#7f8fbf;
     --mono:'IBM Plex Mono','Space Mono',ui-monospace,'DejaVu Sans Mono',monospace;
     --fs:18px; /* the news: broadcast size */
     --pfs:36px; /* the prophecy: much larger (fitScene sets it) */
@@ -53,10 +53,10 @@
   .cable .glow{stroke-width:8; opacity:.2; filter:url(#cbblur)}
   .cable .line{stroke-width:1.6}
   /* a fat dashed stroke reads as cross stitches of a UV seam */
-  .cable .flow{stroke-width:6; stroke-dasharray:1.5 12.5; opacity:0; transition:opacity .4s; animation:cflow 1.4s linear infinite}
+  .cable .flow{stroke-width:5; stroke-dasharray:1.5 12.5; opacity:0; transition:opacity .4s; animation:cflow 1.4s linear infinite}
   .cable .glow, .cable .line{stroke-dasharray:1 1; stroke-dashoffset:1}
   .cable.linked .glow, .cable.linked .line{stroke-dashoffset:0; transition:stroke-dashoffset .55s ease-in-out}
-  .cable.linked .flow{opacity:.65; transition-delay:.5s}
+  .cable.linked .flow{opacity:.45; transition-delay:.5s}
   .cable circle, .cable rect{opacity:0; transition:opacity .25s .5s}
   .cable.linked circle, .cable.linked rect{opacity:1}
   .cable .nd-o{fill:#000; stroke:var(--gold); stroke-width:1.6}
@@ -73,7 +73,7 @@
     transition:background-color .9s; -webkit-mask-image:var(--holes,none); mask-image:var(--holes,none);
     -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-size:var(--hsize,auto); mask-size:var(--hsize,auto);
     -webkit-mask-position:var(--hpos,0 0); mask-position:var(--hpos,0 0)}
-  /* the end of the story: the window is eaten by holes (rotTick), a while before the prophecy leaves */
+  /* the end of the story: the body takes the window (rotTick), a while before the prophecy leaves */
   .n-news.rot::before{background-color:#10294e}   /* a lighter panel, so the punctures read as black */
   .n-news.on.rot{transition:none}
   .n-news.on.gone{opacity:0}
@@ -100,7 +100,7 @@
   /* dream book: no window at all, straight on the black under the face, slowly afloat (silkTick) */
   .n-prophecy{width:var(--pw,min(820px,62vw)); z-index:30; opacity:1; border:0; background:none; text-align:center;
     font-family:var(--serif); font-synthesis:none; transition:opacity .6s ease;
-    text-shadow:0 0 2px #000, 0 0 9px #000, 0 0 18px rgba(128,150,255,.3);   /* a lighter halo keeps the hairlines sharp */
+    text-shadow:0 0 2px #000, 0 0 9px #000, 0 0 16px rgba(0,0,0,.9);   /* black only: coloured glow cheapens the silver */
     font-kerning:normal; font-variant-ligatures:common-ligatures; font-variant-numeric:lining-nums}
   /* an edgeless dark haze keeps it readable */
   .n-prophecy::before{content:''; position:absolute; inset:-3% -8% -10%; z-index:-1; pointer-events:none;
@@ -109,15 +109,25 @@
   .n-prophecy.wait{opacity:0; visibility:hidden; transition:none}
   .n-prophecy .box{padding:8px 12px 10px; font-size:var(--pfs); line-height:1.14}
   .n-prophecy .pfx, .n-prophecy .ptail{font-size:var(--pfs); line-height:1.14}
-  .n-prophecy .pfx, .n-prophecy .ptail .art{color:#fff; text-transform:uppercase; letter-spacing:.05em; font-size:calc(var(--pfs) * .84)}
-  .n-prophecy .ptail{color:#dcebff; letter-spacing:.01em}
+  .n-prophecy .pfx, .n-prophecy .ptail .art{color:#eeece6; text-transform:uppercase; letter-spacing:.05em; font-size:calc(var(--pfs) * .84)}
+  .n-prophecy .ptail{color:#cfd0cd; letter-spacing:.012em}
   /* the anchor: the found word, alone on its own line; it arrives first, the phrase gathers round it */
-  .n-prophecy .ptail .kw{display:table; margin:.02em auto .14em; padding:0 .12em; font-family:var(--disp); font-size:2.2em; line-height:1.08;
-    white-space:nowrap; text-transform:uppercase; color:var(--gold); opacity:0; transition:opacity .7s ease}
-  .n-prophecy.open .ptail .kw{opacity:1}
-  /* every other word holds its place unseen, then fades in by turn (--d set per word) */
-  .n-prophecy .w{opacity:0}
-  .n-prophecy.say .w{opacity:1; transition:opacity .42s ease var(--d,0s)}
+  .n-prophecy .ptail .kw{display:table; margin:.02em auto .14em; padding:0 .12em; font-family:var(--disp); font-weight:700; font-size:2.6em; line-height:1.08;
+    white-space:nowrap; text-transform:uppercase; color:var(--gold); position:relative; opacity:0; filter:blur(.16em);
+    transition:opacity .7s ease, filter 1.3s ease}
+  .n-prophecy.open .ptail .kw{opacity:1; filter:none}
+  /* polished silver: the letters are rendered once per scene (chromeWord) and laid over the real, now unseen, text */
+  .n-prophecy .ptail .kw.chrome{color:transparent; text-shadow:none !important}
+  .kw.chrome::before, .kw.chrome::after{content:''; position:absolute; inset:calc(-1 * var(--cpad)); pointer-events:none}
+  .kw.chrome::before{background:var(--chrome) 0 0/100% 100% no-repeat}
+  /* one slow gleam crossing the metal, clipped to the letters */
+  .kw.chrome::after{background:linear-gradient(104deg, transparent 42%, rgba(255,255,255,.75) 50%, transparent 58%) 130% 0/320% 100% no-repeat;
+    -webkit-mask:var(--chrome) 0 0/100% 100% no-repeat; mask:var(--chrome) 0 0/100% 100% no-repeat; mix-blend-mode:soft-light;
+    animation:gleam 9s ease-in-out infinite}
+  @keyframes gleam{0%,30%{background-position:130% 0} 75%,100%{background-position:-30% 0}}
+  /* every other word holds its place unseen, then diffuses into focus by turn (--d set per word) */
+  .n-prophecy .w{opacity:0; filter:blur(.32em)}
+  .n-prophecy.say .w{opacity:1; filter:none; transition:opacity .8s ease var(--d,0s), filter 1.15s cubic-bezier(.3,.5,.4,1) var(--d,0s)}
 
   #sndhint{position:fixed; right:12px; bottom:9px; z-index:45; font:11px var(--mono); letter-spacing:.08em; color:var(--dim);
     pointer-events:none; transition:opacity 1s}
@@ -139,13 +149,14 @@
     .n-news .box{padding:5px 12px 10px}
     .n-news .ntext{max-height:calc(var(--nl,6) * 1.24em)}  /* fewer lines on short phones */
     .n-prophecy .box{padding:6px 8px 8px}
-    .n-prophecy .ptail .kw{font-size:1.9em}
+    .n-prophecy .ptail .kw{font-size:2.25em}
     .globe{width:96px; height:64px}
     .cable .flow{stroke-width:5}
     #ring{font-size:15px}
   }
   @media(min-width:761px) and (max-height:500px){ .globe{width:140px; height:93px} }
-  @media(prefers-reduced-motion:reduce){ .cable .flow{animation:none}
+  @media(prefers-reduced-motion:reduce){ .cable .flow, .kw.chrome::after{animation:none}
+    .n-prophecy .w, .n-prophecy .ptail .kw{filter:none}
     .n-prophecy.say .w, .n-prophecy .ptail .kw{transition:none} }
 </style>
 </head>
@@ -308,12 +319,13 @@ function placeNodes(){
   for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
     if(Math.random()<0.25) continue;
     const x=mx+c*gw+(Math.random()-.5)*gw*0.5, y=my+r*gh+(Math.random()-.5)*gh*0.5;
-    const dec=Math.random()<0.5;
-    nodes.push({x,y, dec, val:'', t:Math.floor(Math.random()*100), col: ['#eafcff','#7f8fbf','#7f8fbf','#35e6ff'][Math.floor(Math.random()*4)]});
+    nodes.push({x,y, show:false, val:'', t:Math.floor(Math.random()*100)});   // every node may give birth to a bubble
   }
+  /* only a few carry a number: far apart, near the sides */
+  const side=nodes.filter(n=>n.x<W*.24||n.x>W*.76).sort(()=>Math.random()-.5);
+  side.slice(0,narrow?2:4).forEach(n=>n.show=true);
 }
-function nodeVal(n){ return n.dec? ('0.'+String(Math.floor(Math.random()*1000)).padStart(3,'0'))
-                               : String(Math.floor(Math.random()*90)+10); }
+function nodeVal(){ return String(Math.floor(Math.random()*90)+10); }
 /* small quiet bubbles only: thin outline, few at a time */
 function spawnBubble(x,y){
   if(bubbles.length>=12) return;
@@ -329,13 +341,14 @@ let spinAng=0, frame=0;
 function fxTick(){
   frame++;
   ctx.clearRect(0,0,W,H);
-  // fast cycling digits in soft, borderless drops
+  // a few quiet two-digit numbers
   ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.font=(11*DPR)+'px "IBM Plex Mono", "DejaVu Sans Mono", monospace';
   nodes.forEach(n=>{
-    n.t++; if(n.t%4===0 || !n.val) n.val=nodeVal(n);
-    const k=Math.abs(Math.sin(n.t*0.04));
-    ctx.globalAlpha=0.3+0.35*k; ctx.fillStyle=n.col; ctx.fillText(n.val, n.x, n.y+Math.sin(frame/90+n.x/(160*DPR))*5*DPR); ctx.globalAlpha=1;
+    if(!n.show) return;
+    n.t++; if(n.t%18===0 || !n.val) n.val=nodeVal();
+    const k=Math.abs(Math.sin(n.t*0.012));
+    ctx.globalAlpha=0.1+0.26*k; ctx.fillStyle='#7f8fbf'; ctx.fillText(n.val, n.x, n.y+Math.sin(frame/90+n.x/(160*DPR))*5*DPR); ctx.globalAlpha=1;
   });
   // one new bubble about every second, next to a random number
   if(frame%55===0 && nodes.length){ const n=nodes[Math.floor(Math.random()*nodes.length)]; spawnBubble(n.x+(Math.random()-.5)*40*DPR, n.y); }
@@ -375,7 +388,7 @@ function fxTick(){
 function pulseTick(t){
   const k=Math.pow(.5-.5*Math.cos(t/1600*Math.PI*2),1.4);       // 0..1, every 1.6 s
   // long words swell less (at most ~4px a side), so they never run into their neighbours
-  const swell=el=>calm?1:1+k*Math.min(.09,8/(el.offsetWidth||1)), glow=`0 0 ${(5+11*k).toFixed(1)}px rgba(233,222,192,${(.2+.4*k).toFixed(2)})`;
+  const swell=el=>calm?1:1+k*Math.min(.09,8/(el.offsetWidth||1)), glow=`0 0 ${(5+11*k).toFixed(1)}px rgba(214,220,230,${(.14+.28*k).toFixed(2)})`;
   const lit=hitEl&&hitEl.classList.contains('lit');
   [lit?hitEl:null, document.querySelector('#ptail .kw')].forEach(el=>{ if(!el) return;
     el.style.scale=swell(el).toFixed(3); el.style.textShadow=glow; });
@@ -531,17 +544,18 @@ function layoutHead(maxH){
 
 /* the news barely drifts; the prophecy floats more freely */
 let sway={news:{x:0,y:0},prophecy:{x:0,y:0}};
-/* now and then the dream book twitches out of focus and snaps back. A one-off animation on the text
-   box, so nothing is left behind and the float of the window goes on underneath */
-let glitchAt=0;
-function glitchTick(t,P){
-  if(!P.classList.contains('open')){ glitchAt=t+2500; return; }
-  if(t<glitchAt) return;
-  glitchAt=t+3500+Math.random()*5500;
-  const box=P.querySelector('.box'); if(!box.animate) return;
-  const b=parseFloat(getComputedStyle(box).fontSize)*.15, j=()=>((Math.random()-.5)*7).toFixed(1)+'px';
-  const at=(offset,k,move)=>({offset, filter:`blur(${(b*k).toFixed(1)}px)`, translate:move? `${j()} ${j()}` : '0px 0px'});
-  box.animate([at(0,0), at(.18,1,1), at(.4,.9,1), at(.52,.1), at(.7,.7,1), at(1,0)], {duration:170+Math.random()*180});
+/* now and then a ripple of diffusion runs through the standing phrase: word after word, in reading order,
+   softens and comes back. One-off animations, so nothing is left behind */
+let waveAt=0;
+function waveTick(t,P){
+  if(!P.classList.contains('say')){ waveAt=t+6000; return; }    // first let the phrase gather and stand
+  if(t<waveAt) return;
+  waveAt=t+5500+Math.random()*3500;
+  const words=P.querySelectorAll('.w,.kw'), step=Math.min(95,1900/words.length);
+  words.forEach((el,i)=>{ if(!el.animate) return;
+    const k=el.classList.contains('kw'), peak={filter:`blur(${k?.06:.15}em)`, opacity:k?.88:.68};
+    el.animate([{filter:'blur(0em)',opacity:1},{...peak,offset:.5},{filter:'blur(0em)',opacity:1}],
+      {id:'wave', duration:1150, delay:i*step, easing:'ease-in-out'}); });
 }
 function silkTick(t){
   if(calm) return;
@@ -553,7 +567,7 @@ function silkTick(t){
   [['news',N],['prophecy',P]].forEach(([id,el])=>{ el.style.translate=`${sway[id].x.toFixed(2)}px ${sway[id].y.toFixed(2)}px`; });
   P.style.rotate=(amp*.65*Math.sin(t/2900)).toFixed(3)+'deg';
   N.style.rotate=(amp*.35*Math.sin(t/3500+1.6)).toFixed(3)+'deg';
-  glitchTick(t,P);
+  waveTick(t,P);
   drawCable();
 }
 
@@ -620,6 +634,7 @@ function fitScene(){
 let spot=null;
 const rand=(a,b)=>a+Math.random()*Math.max(0,b-a);
 function applySpot(s){
+  chromeWord();
   const set=(el,x,y)=>{ el.style.left=Math.round(x)+'px'; el.style.top=Math.round(y)+'px'; };
   set($('news'),s.n.x,s.n.y); set($('prophecy'),s.p.x,s.p.y); set($('globe'),s.g.x-s.n.x,s.g.y-s.n.y);
   spot=s;
@@ -658,6 +673,72 @@ function placeWindows(keep){
   applySpot({k,u,v,left,d:left?-1:1, n, g:{x:left?n.x:n.x+nw-gw, y:Math.max(0,n.y-gh+10), w:gw, h:gh},
     p:{x:left?x0+nw+gap:x0, y, w:pw, h:ph}});
 }
+/* ===================== the anchor word in polished silver ===================== */
+/* Rendered once per scene: letter mask -> distance to the edge -> rounded bevel -> normals -> each pixel
+   looks up a studio reflection (white / steel / black horizon / white), bent by the bevel and a slow ripple */
+const CHROME_ENV=[[-.3,.62],[0,.98],[.17,.78],[.33,.42],[.45,.86],[.505,1],[.54,.07],[.63,.2],[.75,.56],[.86,.97],[.93,.5],[1.02,.2],[1.14,.86],[1.4,.5]];
+const chromeEnv=(()=>{ const a=new Float32Array(512); for(let i=0;i<512;i++){ const t=-.3+i/511*1.7; let j=1;
+  while(j<CHROME_ENV.length-1 && CHROME_ENV[j][0]<t) j++; const [x0,y0]=CHROME_ENV[j-1], [x1,y1]=CHROME_ENV[j];
+  let u=Math.max(0,Math.min(1,(t-x0)/(x1-x0))); u=u*u*(3-2*u); a[i]=y0+(y1-y0)*u; } return a; })();
+/* squared euclidean distance transform (Felzenszwalb), in place */
+function edt(g,W,H){
+  const n=Math.max(W,H), f=new Float64Array(n), v=new Int32Array(n), z=new Float64Array(n+1);
+  const line=(o,step,len)=>{ for(let q=0;q<len;q++) f[q]=g[o+q*step];
+    let k=0; v[0]=0; z[0]=-1e20; z[1]=1e20;
+    for(let q=1;q<len;q++){ let s; while(true){ const p=v[k]; s=(f[q]+q*q-f[p]-p*p)/(2*q-2*p); if(s>z[k]) break; k--; }
+      v[++k]=q; z[k]=s; z[k+1]=1e20; }
+    for(let q=0,j=0;q<len;q++){ while(z[j+1]<q) j++; const p=v[j]; g[o+q*step]=(q-p)*(q-p)+f[p]; } };
+  for(let x=0;x<W;x++) line(x,W,H);
+  for(let y=0;y<H;y++) line(y*W,1,W);
+}
+function boxBlur(a,W,H,r){
+  const t=new Float32Array(a.length);
+  const pass=(src,dst,len,count,step,next)=>{ for(let c=0;c<count;c++){ const o=c*next; let sum=0;
+    for(let i=-r;i<=r;i++) sum+=src[o+Math.max(0,Math.min(len-1,i))*step];
+    for(let i=0;i<len;i++){ dst[o+i*step]=sum/(2*r+1); sum+=src[o+Math.min(len-1,i+r+1)*step]-src[o+Math.max(0,i-r)*step]; } } };
+  pass(a,t,W,H,1,W); pass(t,a,H,W,W,1);
+}
+function chromeWord(){
+  const k=document.querySelector('#ptail .kw'); if(!k) return;
+  if(document.fonts && !document.fonts.check('700 72px OracleDisplay')) return;    // refit calls again when it lands
+  const cs=getComputedStyle(k), fs=parseFloat(cs.fontSize), w=k.offsetWidth, h=k.offsetHeight;
+  const text=k.textContent.toUpperCase(), key=text+'|'+fs+'|'+w+'|'+h;
+  if(!w || k.dataset.chrome===key) return;
+  const pad=Math.ceil(fs*.3), S=Math.max(2,Math.min(2.5,window.devicePixelRatio||1));
+  const W=Math.ceil((w+2*pad)*S), H=Math.ceil((h+2*pad)*S), c=mkCanvas(W,H), g=c.getContext('2d',{willReadFrequently:true});
+  g.font=`700 ${fs*S}px OracleDisplay`; g.textAlign='center'; g.textBaseline='alphabetic';
+  if('letterSpacing' in g) g.letterSpacing=(parseFloat(cs.letterSpacing)||0)*S+'px';
+  const m=g.measureText(text), asc=m.fontBoundingBoxAscent||fs*S*.98, desc=m.fontBoundingBoxDescent||fs*S*.37;
+  const base=pad*S+(h*S-asc-desc)/2+asc, cap=g.measureText('H').actualBoundingBoxAscent||fs*S*.7;
+  g.fillStyle=g.strokeStyle='#fff'; g.lineJoin='miter'; g.miterLimit=3; g.lineWidth=fs*S*.012;   // a touch fatter: metal needs body
+  g.strokeText(text,W/2,base); g.fillText(text,W/2,base);
+  const im=g.getImageData(0,0,W,H), px=im.data, N=W*H, A=new Float32Array(N), D=new Float64Array(N);
+  for(let i=0;i<N;i++){ A[i]=px[i*4+3]/255; D[i]=A[i]>.5?1e12:0; }
+  edt(D,W,H);
+  const R=fs*S*.058, Z=new Float32Array(N);
+  for(let i=0;i<N;i++){ const t=Math.min(1,Math.sqrt(D[i])/R); Z[i]=R*Math.sqrt(t*(2-t)); }
+  const br=Math.max(1,Math.round(R*.22)); boxBlur(Z,W,H,br); boxBlur(Z,W,H,br);
+  const wave=rotNoise(hashStr(text)), ripple=rotNoise(hashStr(text)+7), U=fs*S;
+  const unit=(x,y,z)=>{ const l=Math.hypot(x,y,z); return [x/l,y/l,z/l]; }, L1=unit(-.5,-.68,.55), L2=unit(.62,.5,.6);
+  for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){ const i=y*W+x, o=i*4;
+    if(!A[i]){ px[o+3]=0; continue; }
+    let nx=-(Z[i+1]-Z[i-1])*.62, ny=-(Z[i+W]-Z[i-W])*.62; const l=Math.hypot(nx,ny,1), nz=1/l; nx/=l; ny/=l;
+    const v=(y-(base-cap))/cap;                                    // 0 at the capitals' top, 1 on the baseline
+    const t=v + ny*.62 + nx*.34 + (wave(x/(U*.42),y/(U*.3))-.5)*.42 + (ripple(x/(U*.14),y/(U*.2))-.5)*.1;
+    let lum=chromeEnv[Math.max(0,Math.min(511,Math.round((t+.3)/1.7*511)))];
+    const d=Math.sqrt(D[i])/S;                                      // css px from the outline
+    lum*=d<.9? .5 : 1;                                              // thin dark contour
+    lum+= Math.pow(Math.max(0,nx*L1[0]+ny*L1[1]+nz*L1[2]),22)*.85 + Math.pow(Math.max(0,nx*L2[0]+ny*L2[1]+nz*L2[2]),34)*.5;
+    lum=Math.max(0,Math.min(1,(lum-.5)*1.12+.52));
+    px[o]=12+lum*238; px[o+1]=15+lum*238; px[o+2]=22+lum*233; px[o+3]=A[i]*255;
+  }
+  g.putImageData(im,0,0);
+  const out=mkCanvas(W,H), og=out.getContext('2d');
+  og.shadowColor='rgba(0,0,0,.95)'; og.shadowBlur=5*S; og.shadowOffsetY=2*S; og.drawImage(c,0,0);
+  k.style.setProperty('--chrome',`url("${out.toDataURL()}")`); k.style.setProperty('--cpad',pad+'px');
+  k.classList.add('chrome'); k.dataset.chrome=key;
+}
+
 /* a polyline with soft corners */
 function softLine(pts,r){
   let out='';
@@ -859,8 +940,9 @@ function reveal(item,m){
   later(nextProphecy,end);
 }
 
-/* ===================== the story rots: a few living pores open in the news window and eat it =====================
-   One alpha mask in the window's own coordinates, shared by every layer (panel, header, text, globe).
+/* ===================== the story is taken by the body =====================
+   Silhouettes of the same fragments that drift behind (their alpha) surface in the news window, grow and
+   erase it. One alpha mask in the window's own coordinates, shared by every layer (panel, header, text, globe).
    All its frames are baked beforehand, small, into one atlas (rotPrep); while it plays only
    mask-position moves, and the upscaling softens the edges. rotReset() clears it before the next scene. */
 let rot=null, rotUrl='';
@@ -881,53 +963,59 @@ function rotNoise(seed){
     const a=h(i,j), b=h(i+1,j), c=h(i,j+1), d=h(i+1,j+1);
     return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v; };
 }
-/* for every mask pixel: how far the rot has to reach before it gets there (in screen px) */
-function rotField(W,H,x0,y0,N,G){
-  const [wx,wy,fine,vein]=[1,2,3,4].map(()=>rotNoise(Math.random()*1e9|0));
-  const nw=N.offsetWidth, nh=N.offsetHeight, gx=G.offsetLeft+G.offsetWidth/2, gy=G.offsetTop+G.offsetHeight/2;
-  const rnd=(a,b)=>a+Math.random()*(b-a);
-  /* few pores: a handful along the window, one on the globe; each stretched, turned and lobed */
-  const count=nw>460?4:3, pores=[];
-  for(let i=0;i<count;i++) pores.push({x:(i+rnd(.25,.75))*nw/count, y:nh*(i%2?rnd(.55,.9):rnd(.1,.45))});
-  pores.push({x:gx+rnd(-.2,.2)*G.offsetWidth, y:gy+rnd(-.2,.2)*G.offsetHeight});
-  pores.forEach(o=>{ const t=rnd(0,Math.PI); o.c=Math.cos(t); o.s=Math.sin(t); o.k=rnd(1.1,1.45);
-    o.l1=rnd(0,6.28); o.l2=rnd(0,6.28); o.n=Math.random()<.5?2:3; o.late=rnd(0,16); });
-  const f=new Float32Array(W*H), soft=22, seen=[];
-  for(let j=0;j<H;j++) for(let i=0;i<W;i++){
-    const X=x0+(i+.5)*ROT_PX, Y=y0+(j+.5)*ROT_PX;
-    // bend the space itself, so no outline stays geometric
-    const u=X+(wx(X/46,Y/46)-.5)*46+(wx(X/19,Y/19)-.5)*16, v=Y+(wy(X/46,Y/46)-.5)*46+(wy(X/19,Y/19)-.5)*16;
-    let sum=0;
-    for(const o of pores){
-      const dx=u-o.x, dy=v-o.y, a=(dx*o.c+dy*o.s)/o.k, b=(dy*o.c-dx*o.s)*o.k, th=Math.atan2(b,a);
-      const d=Math.hypot(a,b)*(1+.27*Math.sin(o.n*th+o.l1)+.15*Math.sin((o.n+3)*th+o.l2))+o.late;
-      sum+=Math.exp(-d/soft);                       // smooth minimum: neighbours fuse through necks
-    }
-    const ridge=1-Math.abs(2*vein(u/34,v/34)-1);    // strands of membrane hold out longer
-    const d=-soft*Math.log(sum)+Math.pow(ridge,7)*24+(fine(X/9,Y/9)-.5)*13;
-    f[j*W+i]=d;
-    const onWindow=X>0&&X<nw&&Y>0&&Y<nh, onGlobe=Math.hypot((X-gx)/G.offsetWidth,(Y-gy)/G.offsetHeight)<.36;
-    if(onWindow||onGlobe) seen.push(d);
-  }
-  return {f,seen:Float32Array.from(seen).sort()};   // sorted: how much is eaten at each reach
+/* the pieces whose outline reads at once: open hands, a torso with raised arms, feet (plain torsos turn into blobs) */
+const ROT_HANDS=[7,17,25,5,6], ROT_BIG=[0], ROT_FEET=[11,20,10];
+const rotSprites={};
+/* a piece's alpha as a small soft-edged stamp */
+function rotSprite(id){
+  if(rotSprites[id]) return rotSprites[id];
+  const img=PART_SRC[id]; if(!img.complete||!img.naturalWidth) return null;
+  const k=170/Math.max(img.naturalWidth,img.naturalHeight), w=Math.round(img.naturalWidth*k)+8, h=Math.round(img.naturalHeight*k)+8;
+  const c=mkCanvas(w,h), g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,4,4,w-8,h-8);
+  const im=g.getImageData(0,0,w,h), a=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++) a[i]=im.data[i*4+3]>60?255:0;
+  boxBlur(a,w,h,1); boxBlur(a,w,h,1);
+  for(let i=0;i<w*h;i++) im.data[i*4+3]=a[i];
+  g.putImageData(im,0,0); return rotSprites[id]=c;
+}
+/* who comes, where (window coords), how large and when */
+function rotCast(N,G){
+  const nw=N.offsetWidth, nh=N.offsetHeight, rnd=(a,b)=>a+Math.random()*(b-a);
+  const pick=list=>list[Math.floor(Math.random()*list.length)], flip=Math.random()<.5, X=f=>nw*(flip?1-f:f);
+  const gx=G.offsetLeft+G.offsetWidth/2, gy=G.offsetTop+G.offsetHeight/2;
+  const cast=[ {id:pick(ROT_HANDS), x:X(rnd(.14,.18)), y:nh*.55, size:Math.min(nh*1.02,nw*.42), at:0},
+               {id:pick(ROT_BIG),   x:X(rnd(.77,.81)), y:nh*.5,  size:Math.min(nh*1.5,nw*.48),  at:.12},
+               {id:pick(ROT_FEET),  x:X(rnd(.45,.49)), y:nh*.52, size:nh*.92, at:.34},
+               {id:pick(ROT_HANDS), x:gx, y:gy, size:G.offsetHeight*.9, at:.22} ];
+  cast.forEach(o=>{ o.turn=rnd(-.4,.4); o.spin=rnd(-.18,.18); o.mir=Math.random()<.5?-1:1; });
+  return cast;
 }
 /* baked in slices, so the float of the windows does not stall */
 async function rotPrep(){
   const N=$('news'), G=$('globe'), job=rot={ready:false, t0:0, k:-1};
   const x0=Math.min(0,G.offsetLeft)-ROT_PX, y0=Math.min(0,G.offsetTop)-ROT_PX;
   const x1=Math.max(N.offsetWidth,G.offsetLeft+G.offsetWidth)+ROT_PX, y1=Math.max(N.offsetHeight,G.offsetTop+G.offsetHeight)+ROT_PX;
-  const W=Math.ceil((x1-x0)/ROT_PX), H=Math.ceil((y1-y0)/ROT_PX), {f,seen}=rotField(W,H,x0,y0,N,G);
+  const W=Math.ceil((x1-x0)/ROT_PX), H=Math.ceil((y1-y0)/ROT_PX), cast=rotCast(N,G);
   const breathe=()=>new Promise(r=>setTimeout(r,0));
-  const c=mkCanvas(W*ROT_COLS,H*Math.ceil(ROT_N/ROT_COLS)), g=c.getContext('2d'), im=g.createImageData(W,H), px=im.data;
-  const FEATHER=12;                                // half width of the blurred rim, screen px
+  const c=mkCanvas(W*ROT_COLS,H*Math.ceil(ROT_N/ROT_COLS)), g=c.getContext('2d');
+  const m=mkCanvas(W,H), mg=m.getContext('2d');
+  const ease=v=>{ v=Math.max(0,Math.min(1,v)); return v*v*(3-2*v); };
   for(let k=0;k<ROT_N;k++){
     if(k%16===0){ await breathe(); if(rot!==job) return; }   // the scene may have moved on
-    const e=Math.pow(k/(ROT_N-1),1.35), R=seen[Math.floor(e*(seen.length-1))]+FEATHER*(2*e-1);
-    for(let i=0;i<W*H;i++){
-      let a=k? (f[i]-R+FEATHER)/(2*FEATHER) : 1; a=a<0?0:a>1?1:a;
-      px[i*4+3]=a*a*(3-2*a)*255;
+    const p=k/(ROT_N-1);
+    mg.globalCompositeOperation='source-over'; mg.globalAlpha=1; mg.fillStyle='#000'; mg.fillRect(0,0,W,H);
+    mg.globalCompositeOperation='destination-out';
+    for(const o of cast){
+      const q=(p-o.at)/(1-o.at), spr=q>0&&rotSprite(o.id); if(!spr) continue;
+      // surfaces at a readable size, lingers, then swells over everything
+      const size=o.size*(.78+.26*ease(q/.6))*(1+3.2*Math.pow(Math.max(0,(q-.68)/.32),2));
+      const u=size/Math.max(spr.width,spr.height)/ROT_PX;
+      mg.save(); mg.translate((o.x-x0)/ROT_PX,(o.y+(1-ease(q))*14-y0)/ROT_PX); mg.rotate(o.turn+o.spin*q); mg.scale(u*o.mir,u);
+      mg.globalAlpha=ease(q/.2); mg.drawImage(spr,-spr.width/2,-spr.height/2);
+      mg.restore();
     }
-    g.putImageData(im,(k%ROT_COLS)*W,Math.floor(k/ROT_COLS)*H);
+    mg.globalAlpha=ease((p-.88)/.12); mg.fillRect(0,0,W,H);   // nothing is left behind
+    g.drawImage(m,(k%ROT_COLS)*W,Math.floor(k/ROT_COLS)*H);
   }
   await breathe(); if(rot!==job) return;
   // encoded at once: toBlob waits for idle time, which a running scene may not give before the rot begins
@@ -961,7 +1049,7 @@ function rotTick(t){
   if(!rot || !rot.t0) return;
   const N=$('news'), p=Math.max(0,Math.min(1,(t-rot.t0)/ROT_MS));
   if(rot.ready){ const k=Math.round(p*(ROT_N-1)); if(k!==rot.k) rotPaint(k); }
-  if(p>.82) N.style.opacity=((1-p)/.18).toFixed(3);          // the last crumbs
+  if(p>.9) N.style.opacity=((1-p)/.1).toFixed(3);          // the last crumbs
   if(p>=1){ N.classList.add('gone'); N.style.opacity=''; rot=null; }
 }
 
@@ -1059,7 +1147,7 @@ function unlock(){
 UNLOCK.forEach(e=>document.addEventListener(e,unlock,true));
 /* a web font that arrives late changes every measure: fit and place again */
 function refit(){ if(!hitEl) return; fitScene(); hitEl=pickHit(); if(hitEl && $('cable').classList.contains('ringed')) hitEl.classList.add('lit'); placeWindows(true); drawCable(); }
-if(document.fonts){ ['36px OracleText','72px OracleDisplay'].forEach(f=>document.fonts.load(f).catch(()=>{}));
+if(document.fonts){ ['36px OracleText','700 72px OracleDisplay'].forEach(f=>document.fonts.load(f).catch(()=>{}));
   document.fonts.ready.then(refit); document.fonts.addEventListener('loadingdone',refit); }
 </script>
 </body>
