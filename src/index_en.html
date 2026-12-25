@@ -9,8 +9,8 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Oswald:wght@500;700&family=Roboto+Condensed:wght@400;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
 <style>
   /* the dream book's two faces live next to the page (SIL OFL, see assets/fonts/): no outside host needed */
-  @font-face{font-family:'OracleText'; src:url('assets/fonts/tenor-sans-latin-400-normal.woff2') format('woff2'); font-weight:400; font-display:swap}
-  @font-face{font-family:'OracleDisplay'; src:url('assets/fonts/cinzel-decorative-latin-700-normal.woff2') format('woff2'); font-weight:700; font-display:swap}
+  @font-face{font-family:'OracleText'; src:url('assets/fonts/forum-latin-400-normal.woff2') format('woff2'); font-weight:400; font-display:swap}
+  @font-face{font-family:'OracleDisplay'; src:url('assets/fonts/cormorant-latin-600-normal.woff2') format('woff2'); font-weight:600; font-display:swap}
   /* ===== black void, drifting UV fragments of different bodies, hairline windows ===== */
   :root{
     --bg:#000; --white:#eafcff; --gold:#d9d9d3; --cyan:#35e6ff; --dim:#7f8fbf;
@@ -20,7 +20,7 @@
     --head:'Oswald','Roboto Condensed','Arial Narrow','DejaVu Sans Condensed',sans-serif;
     --cond:'Roboto Condensed','Arial Narrow','DejaVu Sans Condensed',sans-serif;
     --serif:'OracleText',Georgia,'Times New Roman',serif; /* the dream book only */
-    --disp:'OracleDisplay','OracleText',Georgia,serif; /* the anchor word: long swash tails */
+    --disp:'OracleDisplay','OracleText',Georgia,serif; /* the anchor word: sharp calligraphic caps; tails are drawn (lockAnchor) */
     --hh:360px;
   }
   *{box-sizing:border-box; margin:0; padding:0}
@@ -69,13 +69,18 @@
 
   /* news: a broadcast lower third. Always arrives from opacity 0 */
   .n-news{width:min(580px,42vw); z-index:25; opacity:0; visibility:hidden; border:0; background:none; font-family:var(--cond)}
-  .n-news::before{content:''; position:absolute; inset:0; z-index:-1; background:rgba(3,9,22,.92); border-bottom:3px solid #1f9be0;
-    transition:background-color .9s; -webkit-mask-image:var(--holes,none); mask-image:var(--holes,none);
-    -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-size:var(--hsize,auto); mask-size:var(--hsize,auto);
-    -webkit-mask-position:var(--hpos,0 0); mask-position:var(--hpos,0 0)}
-  /* the end of the story: the body takes the window (rotTick), a while before the prophecy leaves */
-  .n-news.rot::before{background-color:#10294e}   /* a lighter panel, so the punctures read as black */
-  .n-news.on.rot{transition:none}
+  .n-news::before{content:''; position:absolute; inset:0; z-index:-1; background:rgba(3,9,22,.92); border-bottom:3px solid #1f9be0}
+  /* the end of the story (rotStart): the whole block goes soft, swells a little and leaves as a small cloud */
+  .n-news.on.rot{transition:none; animation:puff var(--rot,3.2s) cubic-bezier(.45,.05,.55,.95) forwards}
+  .n-news::after{content:''; position:absolute; inset:-28% -16%; z-index:5; pointer-events:none; opacity:0;
+    background:radial-gradient(closest-side at 30% 56%, rgba(182,196,222,.55), transparent),
+      radial-gradient(closest-side at 54% 40%, rgba(214,222,240,.5), transparent),
+      radial-gradient(closest-side at 72% 58%, rgba(160,178,210,.5), transparent),
+      radial-gradient(closest-side, rgba(150,166,196,.35), transparent)}
+  .n-news.on.rot::after{animation:haze var(--rot,3.2s) ease-in-out forwards}
+  @keyframes puff{0%{filter:blur(0); opacity:1; scale:1} 35%{filter:blur(7px); opacity:.95; scale:1.02}
+    68%{filter:blur(22px); opacity:.6; scale:1.08} 100%{filter:blur(46px); opacity:0; scale:1.18}}
+  @keyframes haze{0%{opacity:0; scale:.8} 55%{opacity:.75; scale:1} 100%{opacity:.5; scale:1.2}}
   .n-news.on.gone{opacity:0}
   .cable.on.dim{opacity:0; transition:opacity 1.8s ease}
   .n-news.on{opacity:1; visibility:visible; transition:opacity 2.2s ease var(--in-delay,0s), visibility 0s var(--in-delay,0s)}
@@ -100,7 +105,7 @@
   /* dream book: no window at all, straight on the black under the face, slowly afloat (silkTick) */
   .n-prophecy{width:var(--pw,min(820px,62vw)); z-index:30; opacity:1; border:0; background:none; text-align:center;
     font-family:var(--serif); font-synthesis:none; transition:opacity .6s ease;
-    text-shadow:0 0 2px #000, 0 0 9px #000, 0 0 16px rgba(0,0,0,.9);   /* black only: coloured glow cheapens the silver */
+    text-shadow:0 0 2px #000, 0 0 9px #000, 0 0 16px rgba(0,0,0,.9);   /* black only: no coloured glow */
     font-kerning:normal; font-variant-ligatures:common-ligatures; font-variant-numeric:lining-nums}
   /* an edgeless dark haze keeps it readable */
   .n-prophecy::before{content:''; position:absolute; inset:-3% -8% -10%; z-index:-1; pointer-events:none;
@@ -112,22 +117,20 @@
   .n-prophecy .pfx, .n-prophecy .ptail .art{color:#eeece6; text-transform:uppercase; letter-spacing:.05em; font-size:calc(var(--pfs) * .84)}
   .n-prophecy .ptail{color:#cfd0cd; letter-spacing:.012em}
   /* the anchor: the found word, alone on its own line; it arrives first, the phrase gathers round it */
-  .n-prophecy .ptail .kw{display:table; margin:.02em auto .14em; padding:0 .12em; font-family:var(--disp); font-weight:700; font-size:2.6em; line-height:1.08;
-    white-space:nowrap; text-transform:uppercase; color:var(--gold); position:relative; opacity:0; filter:blur(.16em);
-    transition:opacity .7s ease, filter 1.3s ease}
+  .n-prophecy .ptail .kw{display:table; margin:.02em auto .1em; padding:0 .08em; font-family:var(--disp); font-weight:600; font-size:2.5em; line-height:1.12;
+    white-space:nowrap; text-transform:uppercase; color:#e5e1d5; position:relative; opacity:0; filter:blur(.16em);
+    transition:opacity .5s ease, filter .8s ease; text-shadow:0 0 3px #000, 0 0 14px #000}
   .n-prophecy.open .ptail .kw{opacity:1; filter:none}
-  /* polished silver: the letters are rendered once per scene (chromeWord) and laid over the real, now unseen, text */
-  .n-prophecy .ptail .kw.chrome{color:transparent; text-shadow:none !important}
-  .kw.chrome::before, .kw.chrome::after{content:''; position:absolute; inset:calc(-1 * var(--cpad)); pointer-events:none}
-  .kw.chrome::before{background:var(--chrome) 0 0/100% 100% no-repeat}
-  /* one slow gleam crossing the metal, clipped to the letters */
-  .kw.chrome::after{background:linear-gradient(104deg, transparent 42%, rgba(255,255,255,.75) 50%, transparent 58%) 130% 0/320% 100% no-repeat;
-    -webkit-mask:var(--chrome) 0 0/100% 100% no-repeat; mask:var(--chrome) 0 0/100% 100% no-repeat; mix-blend-mode:soft-light;
-    animation:gleam 9s ease-in-out infinite}
-  @keyframes gleam{0%,30%{background-position:130% 0} 75%,100%{background-position:-30% 0}}
+  /* the lockup: the first and last capitals stand tall and drop below the line, their strokes run out into tails */
+  .kw .l{position:relative}
+  .kw .l.big{font-size:1.46em; line-height:.8; top:.07em}
+  .kw .l.first{margin-right:-.035em}
+  .kw .l.last{margin-left:-.035em}
+  .kw .bl{display:inline-block; width:0; height:0}
+  .kw svg{position:absolute; left:0; top:0; width:1px; height:1px; overflow:visible; pointer-events:none; fill:currentColor}
   /* every other word holds its place unseen, then diffuses into focus by turn (--d set per word) */
   .n-prophecy .w{opacity:0; filter:blur(.32em)}
-  .n-prophecy.say .w{opacity:1; filter:none; transition:opacity .8s ease var(--d,0s), filter 1.15s cubic-bezier(.3,.5,.4,1) var(--d,0s)}
+  .n-prophecy.say .w{opacity:1; filter:none; transition:opacity .45s ease calc(var(--d,0s) * .6), filter .65s cubic-bezier(.3,.5,.4,1) calc(var(--d,0s) * .6)}
 
   #sndhint{position:fixed; right:12px; bottom:9px; z-index:45; font:11px var(--mono); letter-spacing:.08em; color:var(--dim);
     pointer-events:none; transition:opacity 1s}
@@ -149,13 +152,13 @@
     .n-news .box{padding:5px 12px 10px}
     .n-news .ntext{max-height:calc(var(--nl,6) * 1.24em)}  /* fewer lines on short phones */
     .n-prophecy .box{padding:6px 8px 8px}
-    .n-prophecy .ptail .kw{font-size:2.25em}
+    .n-prophecy .ptail .kw{font-size:2.1em}
     .globe{width:96px; height:64px}
     .cable .flow{stroke-width:5}
     #ring{font-size:15px}
   }
   @media(min-width:761px) and (max-height:500px){ .globe{width:140px; height:93px} }
-  @media(prefers-reduced-motion:reduce){ .cable .flow, .kw.chrome::after{animation:none}
+  @media(prefers-reduced-motion:reduce){ .cable .flow{animation:none}
     .n-prophecy .w, .n-prophecy .ptail .kw{filter:none}
     .n-prophecy.say .w, .n-prophecy .ptail .kw{transition:none} }
 </style>
@@ -391,7 +394,7 @@ function pulseTick(t){
   const swell=el=>calm?1:1+k*Math.min(.09,8/(el.offsetWidth||1)), glow=`0 0 ${(5+11*k).toFixed(1)}px rgba(214,220,230,${(.14+.28*k).toFixed(2)})`;
   const lit=hitEl&&hitEl.classList.contains('lit');
   [lit?hitEl:null, document.querySelector('#ptail .kw')].forEach(el=>{ if(!el) return;
-    el.style.scale=swell(el).toFixed(3); el.style.textShadow=glow; });
+    el.style.scale=swell(el).toFixed(3); if(el===hitEl) el.style.textShadow=glow; });
 }
 /* ===================== newsroom globe: keyed backdrop (assets/globe.png), turning earth, orbits ===================== */
 const GLOBE_IMG=new Image(); GLOBE_IMG.src='assets/globe.png';
@@ -517,7 +520,8 @@ function bodyTick(t){
     g.setTransform(d*rx,0,0,d*ry,(r.left+r.width/2)*d,(r.top+r.height/2)*d);
     const rg=g.createRadialGradient(0,0,0,0,0,1.25);
     rg.addColorStop(0,'rgba(0,0,0,.75)'); rg.addColorStop(.65,'rgba(0,0,0,.55)'); rg.addColorStop(1,'rgba(0,0,0,0)');
-    g.fillStyle=rg; g.fillRect(-1.3,-1.3,2.6,2.6);
+    g.globalAlpha=id==='news'&&rot? Math.max(0,1-(t-rot.t0)/ROT_MS) : 1;
+    g.fillStyle=rg; g.fillRect(-1.3,-1.3,2.6,2.6); g.globalAlpha=1;
   }
 }
 
@@ -544,18 +548,20 @@ function layoutHead(maxH){
 
 /* the news barely drifts; the prophecy floats more freely */
 let sway={news:{x:0,y:0},prophecy:{x:0,y:0}};
-/* now and then a ripple of diffusion runs through the standing phrase: word after word, in reading order,
-   softens and comes back. One-off animations, so nothing is left behind */
-let waveAt=0;
+/* diffusion hops through the standing phrase: each next word is one, two, four or six places on (at random),
+   softens for a moment and comes back. A short quick run, a breath, another. One-off animations, nothing is left behind */
+let waveAt=0, waveI=0, waveLeft=0;
+const HOPS=[1,2,4,6];
 function waveTick(t,P){
-  if(!P.classList.contains('say')){ waveAt=t+6000; return; }    // first let the phrase gather and stand
+  if(!P.classList.contains('say')){ waveAt=t+3200; waveLeft=0; return; }    // first let the phrase gather and stand
   if(t<waveAt) return;
-  waveAt=t+5500+Math.random()*3500;
-  const words=P.querySelectorAll('.w,.kw'), step=Math.min(95,1900/words.length);
-  words.forEach((el,i)=>{ if(!el.animate) return;
-    const k=el.classList.contains('kw'), peak={filter:`blur(${k?.06:.15}em)`, opacity:k?.88:.68};
-    el.animate([{filter:'blur(0em)',opacity:1},{...peak,offset:.5},{filter:'blur(0em)',opacity:1}],
-      {id:'wave', duration:1150, delay:i*step, easing:'ease-in-out'}); });
+  const words=P.querySelectorAll('.w,.kw'), n=words.length; if(!n) return;
+  if(!waveLeft){ waveLeft=Math.ceil(n*(.45+Math.random()*.35)); waveI=Math.floor(Math.random()*n); }
+  else waveI=(waveI+HOPS[Math.floor(Math.random()*HOPS.length)])%n;
+  const el=words[waveI], k=el.classList.contains('kw');
+  if(el.animate) el.animate([{filter:'blur(0em)',opacity:1},{filter:`blur(${k?.07:.22}em)`,opacity:k?.8:.5,offset:.4},{filter:'blur(0em)',opacity:1}],
+    {id:'wave', duration:k?620:460, easing:'ease-in-out'});
+  waveAt=t+(--waveLeft? 45+Math.random()*55 : 900+Math.random()*1300);
 }
 function silkTick(t){
   if(calm) return;
@@ -576,8 +582,10 @@ const isNarrow=()=>innerWidth<=760;
 /* a long anchor word is narrowed so the thread still has room to reach it */
 function fitAnchor(){
   const P=$('prophecy'), k=P.querySelector('.kw'); if(!k) return;
-  k.style.fontSize=''; const max=P.clientWidth-72;
+  lockAnchor(k);
+  k.style.fontSize=''; k.style.paddingBottom=''; const max=P.clientWidth-72;
   if(k.offsetWidth>max) k.style.fontSize=(parseFloat(getComputedStyle(k).fontSize)*max/k.offsetWidth).toFixed(1)+'px';
+  drawTails(k);
 }
 /* stacked: face, then the prophecy right under it, then the news. The prophecy stays large: it widens first,
    then the news shows fewer lines and the face gives room, and only then the type shrinks.
@@ -634,7 +642,6 @@ function fitScene(){
 let spot=null;
 const rand=(a,b)=>a+Math.random()*Math.max(0,b-a);
 function applySpot(s){
-  chromeWord();
   const set=(el,x,y)=>{ el.style.left=Math.round(x)+'px'; el.style.top=Math.round(y)+'px'; };
   set($('news'),s.n.x,s.n.y); set($('prophecy'),s.p.x,s.p.y); set($('globe'),s.g.x-s.n.x,s.g.y-s.n.y);
   spot=s;
@@ -673,70 +680,70 @@ function placeWindows(keep){
   applySpot({k,u,v,left,d:left?-1:1, n, g:{x:left?n.x:n.x+nw-gw, y:Math.max(0,n.y-gh+10), w:gw, h:gh},
     p:{x:left?x0+nw+gap:x0, y, w:pw, h:ph}});
 }
-/* ===================== the anchor word in polished silver ===================== */
-/* Rendered once per scene: letter mask -> distance to the edge -> rounded bevel -> normals -> each pixel
-   looks up a studio reflection (white / steel / black horizon / white), bent by the bevel and a slow ripple */
-const CHROME_ENV=[[-.3,.62],[0,.98],[.17,.78],[.33,.42],[.45,.86],[.505,1],[.54,.07],[.63,.2],[.75,.56],[.86,.97],[.93,.5],[1.02,.2],[1.14,.86],[1.4,.5]];
-const chromeEnv=(()=>{ const a=new Float32Array(512); for(let i=0;i<512;i++){ const t=-.3+i/511*1.7; let j=1;
-  while(j<CHROME_ENV.length-1 && CHROME_ENV[j][0]<t) j++; const [x0,y0]=CHROME_ENV[j-1], [x1,y1]=CHROME_ENV[j];
-  let u=Math.max(0,Math.min(1,(t-x0)/(x1-x0))); u=u*u*(3-2*u); a[i]=y0+(y1-y0)*u; } return a; })();
-/* squared euclidean distance transform (Felzenszwalb), in place */
-function edt(g,W,H){
-  const n=Math.max(W,H), f=new Float64Array(n), v=new Int32Array(n), z=new Float64Array(n+1);
-  const line=(o,step,len)=>{ for(let q=0;q<len;q++) f[q]=g[o+q*step];
-    let k=0; v[0]=0; z[0]=-1e20; z[1]=1e20;
-    for(let q=1;q<len;q++){ let s; while(true){ const p=v[k]; s=(f[q]+q*q-f[p]-p*p)/(2*q-2*p); if(s>z[k]) break; k--; }
-      v[++k]=q; z[k]=s; z[k+1]=1e20; }
-    for(let q=0,j=0;q<len;q++){ while(z[j+1]<q) j++; const p=v[j]; g[o+q*step]=(q-p)*(q-p)+f[p]; } };
-  for(let x=0;x<W;x++) line(x,W,H);
-  for(let y=0;y<H;y++) line(y*W,1,W);
+/* ===================== the anchor word: tall first and last capitals with long tapering tails ===================== */
+/* one span per letter (textContent is unchanged) */
+function lockAnchor(k){
+  if(k.querySelector('.l')) return;
+  const ch=[...k.textContent];
+  k.textContent='';
+  ch.forEach((c,i)=>{ const s=document.createElement('span'), end=!i||i===ch.length-1;
+    s.className='l'+(end?' big':'')+(!i?' first':i===ch.length-1?' last':''); s.textContent=c;
+    if(end){ const b=document.createElement('i'); b.className='bl'; s.appendChild(b); }
+    k.appendChild(s); });
 }
-function boxBlur(a,W,H,r){
-  const t=new Float32Array(a.length);
-  const pass=(src,dst,len,count,step,next)=>{ for(let c=0;c<count;c++){ const o=c*next; let sum=0;
-    for(let i=-r;i<=r;i++) sum+=src[o+Math.max(0,Math.min(len-1,i))*step];
-    for(let i=0;i<len;i++){ dst[o+i*step]=sum/(2*r+1); sum+=src[o+Math.min(len-1,i+r+1)*step]-src[o+Math.max(0,i-r)*step]; } } };
-  pass(a,t,W,H,1,W); pass(t,a,H,W,W,1);
-}
-function chromeWord(){
-  const k=document.querySelector('#ptail .kw'); if(!k) return;
-  if(document.fonts && !document.fonts.check('700 72px OracleDisplay')) return;    // refit calls again when it lands
-  const cs=getComputedStyle(k), fs=parseFloat(cs.fontSize), w=k.offsetWidth, h=k.offsetHeight;
-  const text=k.textContent.toUpperCase(), key=text+'|'+fs+'|'+w+'|'+h;
-  if(!w || k.dataset.chrome===key) return;
-  const pad=Math.ceil(fs*.3), S=Math.max(2,Math.min(2.5,window.devicePixelRatio||1));
-  const W=Math.ceil((w+2*pad)*S), H=Math.ceil((h+2*pad)*S), c=mkCanvas(W,H), g=c.getContext('2d',{willReadFrequently:true});
-  g.font=`700 ${fs*S}px OracleDisplay`; g.textAlign='center'; g.textBaseline='alphabetic';
-  if('letterSpacing' in g) g.letterSpacing=(parseFloat(cs.letterSpacing)||0)*S+'px';
-  const m=g.measureText(text), asc=m.fontBoundingBoxAscent||fs*S*.98, desc=m.fontBoundingBoxDescent||fs*S*.37;
-  const base=pad*S+(h*S-asc-desc)/2+asc, cap=g.measureText('H').actualBoundingBoxAscent||fs*S*.7;
-  g.fillStyle=g.strokeStyle='#fff'; g.lineJoin='miter'; g.miterLimit=3; g.lineWidth=fs*S*.012;   // a touch fatter: metal needs body
-  g.strokeText(text,W/2,base); g.fillText(text,W/2,base);
-  const im=g.getImageData(0,0,W,H), px=im.data, N=W*H, A=new Float32Array(N), D=new Float64Array(N);
-  for(let i=0;i<N;i++){ A[i]=px[i*4+3]/255; D[i]=A[i]>.5?1e12:0; }
-  edt(D,W,H);
-  const R=fs*S*.058, Z=new Float32Array(N);
-  for(let i=0;i<N;i++){ const t=Math.min(1,Math.sqrt(D[i])/R); Z[i]=R*Math.sqrt(t*(2-t)); }
-  const br=Math.max(1,Math.round(R*.22)); boxBlur(Z,W,H,br); boxBlur(Z,W,H,br);
-  const wave=rotNoise(hashStr(text)), ripple=rotNoise(hashStr(text)+7), U=fs*S;
-  const unit=(x,y,z)=>{ const l=Math.hypot(x,y,z); return [x/l,y/l,z/l]; }, L1=unit(-.5,-.68,.55), L2=unit(.62,.5,.6);
-  for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){ const i=y*W+x, o=i*4;
-    if(!A[i]){ px[o+3]=0; continue; }
-    let nx=-(Z[i+1]-Z[i-1])*.62, ny=-(Z[i+W]-Z[i-W])*.62; const l=Math.hypot(nx,ny,1), nz=1/l; nx/=l; ny/=l;
-    const v=(y-(base-cap))/cap;                                    // 0 at the capitals' top, 1 on the baseline
-    const t=v + ny*.62 + nx*.34 + (wave(x/(U*.42),y/(U*.3))-.5)*.42 + (ripple(x/(U*.14),y/(U*.2))-.5)*.1;
-    let lum=chromeEnv[Math.max(0,Math.min(511,Math.round((t+.3)/1.7*511)))];
-    const d=Math.sqrt(D[i])/S;                                      // css px from the outline
-    lum*=d<.9? .5 : 1;                                              // thin dark contour
-    lum+= Math.pow(Math.max(0,nx*L1[0]+ny*L1[1]+nz*L1[2]),22)*.85 + Math.pow(Math.max(0,nx*L2[0]+ny*L2[1]+nz*L2[2]),34)*.5;
-    lum=Math.max(0,Math.min(1,(lum-.5)*1.12+.52));
-    px[o]=12+lum*238; px[o+1]=15+lum*238; px[o+2]=22+lum*233; px[o+3]=A[i]*255;
+/* where a tail leaves a capital, read from the font itself (em units, x from the glyph origin, y from the baseline).
+   side 1: runs out to the right (first letter), -1: to the left (last letter) */
+const FOOT={}, ANCH=200;
+function footOf(ch,side){
+  const key=ch+side; if(FOOT[key]!==undefined) return FOOT[key];
+  const c=mkCanvas(ANCH*2,ANCH*2), g=c.getContext('2d',{willReadFrequently:true}), ox=ANCH*.5, base=ANCH*1.4;
+  g.font=`600 ${ANCH}px OracleDisplay`; g.fillStyle='#fff'; g.fillText(ch,ox,base);
+  const W=c.width, d=g.getImageData(0,0,W,c.height).data, on=(x,y)=>d[(y*W+x)*4+3]>110;
+  const run=up=>{ const y=Math.round(base-up*ANCH); let x=side>0?W-1:0; while(x>=0&&x<W&&!on(x,y)) x-=side;
+    if(x<0||x>=W) return null; let z=x; while(on(z-side,y)) z-=side; return {c:(x+z)/2, w:Math.abs(x-z)+1}; };
+  const round='COGSU'.includes(ch)||(side>0&&'BDELZ'.includes(ch));
+  let out=null;
+  if(round){ // leaves the bottom curve / lower arm, level
+    let l=W,r=0; for(let y=Math.round(base-ANCH*.3);y<base+ANCH*.03;y++) for(let x=0;x<W;x++) if(on(x,y)){ l=Math.min(l,x); r=Math.max(r,x); }
+    const x=Math.round(l+(r-l)*(side>0?.56:.44)); let y=Math.round(base+ANCH*.08); while(y>0&&!on(x,y)) y--;
+    let z=y; while(on(x,z-1)) z--;
+    if(y>0) out={x:(x-ox)/ANCH, y:((y+z)/2-base)/ANCH, dx:side, dy:0, w:(y-z+1)/ANCH};
+  } else if(ch!=='Q'&&ch!=='J'){ // continues the leg or the stem
+    const a=run(.06), b=run(.2);
+    if(a&&b){ let dx=(a.c-b.c)/(ANCH*.14), dy=1; dx=Math.max(-1.3,Math.min(1.3,dx)); const n=Math.hypot(dx,dy);
+      out={x:(a.c-ox)/ANCH, y:-.055, dx:dx/n, dy:dy/n, w:Math.min(.085,b.w/ANCH/n)}; }
   }
-  g.putImageData(im,0,0);
-  const out=mkCanvas(W,H), og=out.getContext('2d');
-  og.shadowColor='rgba(0,0,0,.95)'; og.shadowBlur=5*S; og.shadowOffsetY=2*S; og.drawImage(c,0,0);
-  k.style.setProperty('--chrome',`url("${out.toDataURL()}")`); k.style.setProperty('--cpad',pad+'px');
-  k.classList.add('chrome'); k.dataset.chrome=key;
+  return FOOT[key]=out;
+}
+/* a filled tapering stroke along a cubic curve */
+function tailPath(p,w0,wm){
+  const at=(t,i)=>{ const u=1-t; return u*u*u*p[0][i]+3*u*u*t*p[1][i]+3*u*t*t*p[2][i]+t*t*t*p[3][i]; };
+  const L=[], R=[];
+  for(let k=0;k<=48;k++){ const t=k/48, a=Math.max(0,t-.01), b=Math.min(1,t+.01);
+    let tx=at(b,0)-at(a,0), ty=at(b,1)-at(a,1); const n=Math.hypot(tx,ty)||1; tx/=n; ty/=n;
+    const w=(w0*Math.pow(1-t,1.7)+wm*Math.pow(Math.sin(Math.PI*Math.pow(t,.85)),1.4))/2+.12;
+    const x=at(t,0), y=at(t,1); L.push((x-ty*w).toFixed(1)+' '+(y+tx*w).toFixed(1)); R.push((x+ty*w).toFixed(1)+' '+(y-tx*w).toFixed(1)); }
+  return 'M'+L.join('L')+'L'+R.reverse().join('L')+'Z';
+}
+function drawTails(k){
+  k.querySelectorAll('svg').forEach(n=>n.remove());
+  if(document.fonts && !document.fonts.check('600 72px OracleDisplay')) return;    // refit calls again when it lands
+  const ends=[[k.querySelector('.l.first'),1],[k.querySelector('.l.last'),-1]]; if(!ends[0][0]||!ends[1][0]) return;
+  const em=parseFloat(getComputedStyle(k).fontSize), NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg');
+  const span=ends[1][0].offsetLeft+ends[1][0].offsetWidth-ends[0][0].offsetLeft;
+  let low=0;
+  ends.forEach(([el,side])=>{
+    const ch=el.textContent.toUpperCase(), f=footOf(ch,side); if(!f) return;
+    const big=parseFloat(getComputedStyle(el).fontSize), bl=el.querySelector('.bl');
+    const x=el.offsetLeft+f.x*big, y=el.offsetTop+bl.offsetTop+f.y*big;
+    /* the first letter's tail is the long deep one; the last one answers, short and shallow, so they do not tangle */
+    const len=Math.max(em*(side>0?.9:.55),Math.min(em*(side>0?3.2:1.6),span*(side>0?.62:.3))), drop=em*(side>0?.46:.2), a=em*(side>0?.4:.26);
+    const base=el.offsetTop+bl.offsetTop, p=[[x,y],[x+f.dx*a,y+f.dy*a],[x+side*len*.68,base+drop*1.25],[x+side*len,base+drop*(side>0?.06:.3)]];
+    const path=document.createElementNS(NS,'path'); path.setAttribute('d',tailPath(p,f.w*big,em*(side>0?.07:.046))); svg.appendChild(path);
+    low=Math.max(low,base+drop);
+  });
+  k.appendChild(svg);
+  const extra=low-k.offsetHeight+em*.04; if(extra>0) k.style.paddingBottom=extra.toFixed(1)+'px';
 }
 
 /* a polyline with soft corners */
@@ -905,7 +912,7 @@ function reveal(item,m){
   const P=$('prophecy'), card=$('news'), cable=$('cable');
   const lag=leaveGhosts()? 1400 : 0;
   P.classList.remove('open','say'); P.classList.add('wait'); cable.setAttribute('class','cable'); card.classList.remove('on');
-  card.style.setProperty('--in-delay',lag+'ms'); card.style.transition=''; rotReset();   // the ghost keeps its holes
+  card.style.setProperty('--in-delay',lag+'ms'); card.style.transition=''; rotReset();
   // 1) the news island with its source and time
   const now=new Date();
   $('news-dt').textContent=feedLabel+' · '+pad(now.getDate())+'.'+pad(now.getMonth()+1)+' '+pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
@@ -935,122 +942,26 @@ function reveal(item,m){
   const hold=Math.max(18000,Math.min(34000,words*360));
   // 7) then a plain cross-fade into the next scene
   const end=lag+(calm?3900:5100+gather+420)+2000+hold;
-  if(!calm) later(rotPrep,end-ROT_LEAD-ROT_MS-700);   // bake the mask ahead of time
-  later(rotStart,end-ROT_LEAD-ROT_MS);           // the news falls apart first, the prophecy lingers
+  later(rotStart,end-ROT_LEAD-ROT_MS);           // the news clouds over first, the prophecy lingers
   later(nextProphecy,end);
 }
 
-/* ===================== the story is taken by the body =====================
-   Silhouettes of the same fragments that drift behind (their alpha) surface in the news window, grow and
-   erase it. One alpha mask in the window's own coordinates, shared by every layer (panel, header, text, globe).
-   All its frames are baked beforehand, small, into one atlas (rotPrep); while it plays only
-   mask-position moves, and the upscaling softens the edges. rotReset() clears it before the next scene. */
-let rot=null, rotUrl='';
+/* ===================== the story leaves as a cloud =====================
+   All of it is CSS (puff + haze); this only starts it, marks the block gone and clears it before the next scene */
+let rot=null;
 const ROT_MS=3200, ROT_LEAD=2000;       // gone this long before the prophecy starts to leave
-const ROT_PX=3, ROT_N=64, ROT_COLS=8;   // screen px per mask px; frames; atlas columns
-const rotLayers=()=>[...$('news').querySelectorAll(':scope > .globe, :scope > .nh, :scope > .rubric, :scope > .box')];
 function rotReset(){
   rot=null; const N=$('news');
   N.classList.remove('rot','gone'); N.style.opacity='';
-  ['--holes','--hsize','--hpos'].forEach(v=>N.style.removeProperty(v));
-  rotLayers().forEach(el=>['Image','Repeat','Size','Position'].forEach(k=>{ el.style['webkitMask'+k]=''; el.style['mask'+k]=''; }));
-}
-/* smooth value noise, 0..1 */
-function rotNoise(seed){
-  const h=(x,y)=>{ let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041)|0;
-    n=Math.imul(n^(n>>>13),1274126177); return ((n^(n>>>16))>>>0)/4294967296; };
-  return (x,y)=>{ const i=Math.floor(x), j=Math.floor(y); let u=x-i, v=y-j; u=u*u*(3-2*u); v=v*v*(3-2*v);
-    const a=h(i,j), b=h(i+1,j), c=h(i,j+1), d=h(i+1,j+1);
-    return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v; };
-}
-/* the pieces whose outline reads at once: open hands, a torso with raised arms, feet (plain torsos turn into blobs) */
-const ROT_HANDS=[7,17,25,5,6], ROT_BIG=[0], ROT_FEET=[11,20,10];
-const rotSprites={};
-/* a piece's alpha as a small soft-edged stamp */
-function rotSprite(id){
-  if(rotSprites[id]) return rotSprites[id];
-  const img=PART_SRC[id]; if(!img.complete||!img.naturalWidth) return null;
-  const k=170/Math.max(img.naturalWidth,img.naturalHeight), w=Math.round(img.naturalWidth*k)+8, h=Math.round(img.naturalHeight*k)+8;
-  const c=mkCanvas(w,h), g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,4,4,w-8,h-8);
-  const im=g.getImageData(0,0,w,h), a=new Float32Array(w*h);
-  for(let i=0;i<w*h;i++) a[i]=im.data[i*4+3]>60?255:0;
-  boxBlur(a,w,h,1); boxBlur(a,w,h,1);
-  for(let i=0;i<w*h;i++) im.data[i*4+3]=a[i];
-  g.putImageData(im,0,0); return rotSprites[id]=c;
-}
-/* who comes, where (window coords), how large and when */
-function rotCast(N,G){
-  const nw=N.offsetWidth, nh=N.offsetHeight, rnd=(a,b)=>a+Math.random()*(b-a);
-  const pick=list=>list[Math.floor(Math.random()*list.length)], flip=Math.random()<.5, X=f=>nw*(flip?1-f:f);
-  const gx=G.offsetLeft+G.offsetWidth/2, gy=G.offsetTop+G.offsetHeight/2;
-  const cast=[ {id:pick(ROT_HANDS), x:X(rnd(.14,.18)), y:nh*.55, size:Math.min(nh*1.02,nw*.42), at:0},
-               {id:pick(ROT_BIG),   x:X(rnd(.77,.81)), y:nh*.5,  size:Math.min(nh*1.5,nw*.48),  at:.12},
-               {id:pick(ROT_FEET),  x:X(rnd(.45,.49)), y:nh*.52, size:nh*.92, at:.34},
-               {id:pick(ROT_HANDS), x:gx, y:gy, size:G.offsetHeight*.9, at:.22} ];
-  cast.forEach(o=>{ o.turn=rnd(-.4,.4); o.spin=rnd(-.18,.18); o.mir=Math.random()<.5?-1:1; });
-  return cast;
-}
-/* baked in slices, so the float of the windows does not stall */
-async function rotPrep(){
-  const N=$('news'), G=$('globe'), job=rot={ready:false, t0:0, k:-1};
-  const x0=Math.min(0,G.offsetLeft)-ROT_PX, y0=Math.min(0,G.offsetTop)-ROT_PX;
-  const x1=Math.max(N.offsetWidth,G.offsetLeft+G.offsetWidth)+ROT_PX, y1=Math.max(N.offsetHeight,G.offsetTop+G.offsetHeight)+ROT_PX;
-  const W=Math.ceil((x1-x0)/ROT_PX), H=Math.ceil((y1-y0)/ROT_PX), cast=rotCast(N,G);
-  const breathe=()=>new Promise(r=>setTimeout(r,0));
-  const c=mkCanvas(W*ROT_COLS,H*Math.ceil(ROT_N/ROT_COLS)), g=c.getContext('2d');
-  const m=mkCanvas(W,H), mg=m.getContext('2d');
-  const ease=v=>{ v=Math.max(0,Math.min(1,v)); return v*v*(3-2*v); };
-  for(let k=0;k<ROT_N;k++){
-    if(k%16===0){ await breathe(); if(rot!==job) return; }   // the scene may have moved on
-    const p=k/(ROT_N-1);
-    mg.globalCompositeOperation='source-over'; mg.globalAlpha=1; mg.fillStyle='#000'; mg.fillRect(0,0,W,H);
-    mg.globalCompositeOperation='destination-out';
-    for(const o of cast){
-      const q=(p-o.at)/(1-o.at), spr=q>0&&rotSprite(o.id); if(!spr) continue;
-      // surfaces at a readable size, lingers, then swells over everything
-      const size=o.size*(.78+.26*ease(q/.6))*(1+3.2*Math.pow(Math.max(0,(q-.68)/.32),2));
-      const u=size/Math.max(spr.width,spr.height)/ROT_PX;
-      mg.save(); mg.translate((o.x-x0)/ROT_PX,(o.y+(1-ease(q))*14-y0)/ROT_PX); mg.rotate(o.turn+o.spin*q); mg.scale(u*o.mir,u);
-      mg.globalAlpha=ease(q/.2); mg.drawImage(spr,-spr.width/2,-spr.height/2);
-      mg.restore();
-    }
-    mg.globalAlpha=ease((p-.88)/.12); mg.fillRect(0,0,W,H);   // nothing is left behind
-    g.drawImage(m,(k%ROT_COLS)*W,Math.floor(k/ROT_COLS)*H);
-  }
-  await breathe(); if(rot!==job) return;
-  // encoded at once: toBlob waits for idle time, which a running scene may not give before the rot begins
-  const bin=atob(c.toDataURL().split(',')[1]), bytes=Uint8Array.from(bin,ch=>ch.charCodeAt(0));
-  if(rotUrl) URL.revokeObjectURL(rotUrl);
-  const url=rotUrl=URL.createObjectURL(new Blob([bytes],{type:'image/png'})), img=new Image(); img.src=url;
-  Object.assign(job,{url, x0, y0, W:W*ROT_PX, H:H*ROT_PX, size:`${c.width*ROT_PX}px ${c.height*ROT_PX}px`});
-  img.decode().catch(()=>{}).then(()=>{
-    if(rot!==job) return;                          // the scene has moved on
-    job.ready=true; rotPaint(0);                   // frame 0 is whole: the image is in place before it shows
-  });
-}
-function rotPaint(k){
-  const N=$('news'), fx=(k%ROT_COLS)*rot.W-rot.x0, fy=Math.floor(k/ROT_COLS)*rot.H-rot.y0;
-  const at=(ox,oy)=>`${-(fx+ox)}px ${-(fy+oy)}px`, url=`url("${rot.url}")`;
-  N.style.setProperty('--holes',url); N.style.setProperty('--hsize',rot.size); N.style.setProperty('--hpos',at(0,0));
-  rotLayers().forEach(el=>{ const st=el.style;
-    if(!st.maskImage && !st.webkitMaskImage){ st.webkitMaskImage=st.maskImage=url;
-      st.webkitMaskRepeat=st.maskRepeat='no-repeat'; st.webkitMaskSize=st.maskSize=rot.size; }
-    st.webkitMaskPosition=st.maskPosition=at(el.offsetLeft,el.offsetTop); });
-  rot.k=k;
 }
 function rotStart(){
   const N=$('news');
   $('cable').classList.add('dim');                    // the thread loses its root with the text
   if(calm){ N.style.transition='opacity 2s ease'; N.classList.add('gone'); return; }
-  if(!rot) rotPrep();
-  N.classList.add('rot'); rot.t0=performance.now();
+  N.style.setProperty('--rot',ROT_MS+'ms'); N.classList.add('rot'); rot={t0:performance.now()};
 }
 function rotTick(t){
-  if(!rot || !rot.t0) return;
-  const N=$('news'), p=Math.max(0,Math.min(1,(t-rot.t0)/ROT_MS));
-  if(rot.ready){ const k=Math.round(p*(ROT_N-1)); if(k!==rot.k) rotPaint(k); }
-  if(p>.9) N.style.opacity=((1-p)/.1).toFixed(3);          // the last crumbs
-  if(p>=1){ N.classList.add('gone'); N.style.opacity=''; rot=null; }
+  if(rot && t-rot.t0>=ROT_MS){ $('news').classList.add('gone'); rot=null; }
 }
 
 /* ===================== scan loop ===================== */
@@ -1147,7 +1058,7 @@ function unlock(){
 UNLOCK.forEach(e=>document.addEventListener(e,unlock,true));
 /* a web font that arrives late changes every measure: fit and place again */
 function refit(){ if(!hitEl) return; fitScene(); hitEl=pickHit(); if(hitEl && $('cable').classList.contains('ringed')) hitEl.classList.add('lit'); placeWindows(true); drawCable(); }
-if(document.fonts){ ['36px OracleText','700 72px OracleDisplay'].forEach(f=>document.fonts.load(f).catch(()=>{}));
+if(document.fonts){ ['36px OracleText','600 72px OracleDisplay'].forEach(f=>document.fonts.load(f).catch(()=>{}));
   document.fonts.ready.then(refit); document.fonts.addEventListener('loadingdone',refit); }
 </script>
 </body>
