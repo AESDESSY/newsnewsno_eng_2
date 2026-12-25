@@ -60,7 +60,7 @@
   .cable .nd-i{fill:var(--gold); shape-rendering:crispEdges}
   @keyframes cflow{to{stroke-dashoffset:-14}}
 
-  /* ---- two quiet windows: a hairline and a dark sheet ---- */
+  /* ---- the two voices: the news in its window, the dream book bare on the black ---- */
   .node{position:absolute; left:0; top:0; background:rgba(0,0,0,.84); border:1px solid}
   .node .box{font-size:var(--fs)}
 
@@ -86,11 +86,16 @@
   /* the globe belongs to the news window: it fades and drifts with it */
   .globe{position:absolute; width:250px; height:166px; pointer-events:none}
 
-  /* dream book: the faintest blue-violet, a calm serif */
-  .n-prophecy{width:min(440px,31vw); z-index:30; opacity:1; border-color:rgba(128,128,255,.38);
-    font-family:var(--serif); transition:opacity 2.4s ease}
+  /* dream book: no window at all, a calm serif straight on the black, slowly afloat (silkTick) */
+  .n-prophecy{width:min(440px,31vw); z-index:30; opacity:1; border:0; background:none;
+    font-family:var(--serif); transition:opacity 2.4s ease;
+    text-shadow:0 0 3px #000, 0 0 8px #000, 0 0 18px rgba(128,150,255,.45)}
+  /* an edgeless dark haze keeps it readable; it thickens as the dream swallows the news */
+  .n-prophecy::before{content:''; position:absolute; inset:-14% -12%; z-index:-1; pointer-events:none;
+    opacity:calc(.7 + .3 * var(--haze,0));
+    background:radial-gradient(closest-side, rgba(0,0,0,.92) 45%, rgba(0,0,0,.7) 72%, transparent)}
   .n-prophecy.wait{opacity:0; visibility:hidden; transition:none}
-  .n-prophecy .box{padding:18px 24px 20px; line-height:1.32}
+  .n-prophecy .box{padding:8px 12px 10px; line-height:1.32}
   .n-prophecy .pfx, .n-prophecy .ptail{font-size:var(--fs); line-height:1.32}
   .n-prophecy .pfx{font-weight:600; color:#fff}
   .n-prophecy .ptail{color:#cfe4ff}
@@ -104,17 +109,18 @@
   .ghost{pointer-events:none; animation:ghost 3.4s cubic-bezier(.25,.6,.4,1) forwards !important; transition:none !important}
   .ghost *{transition:none !important}
   .n-news.ghost, .n-prophecy.ghost{z-index:24}  /* never on top of the arriving window */
-  @keyframes ghost{from{opacity:1}to{opacity:0}}
+  @keyframes ghost{to{opacity:0}}  /* starts from what is on screen: a thread already gone stays gone */
 
   #veil{display:none}
 
   @media(max-width:760px){
     :root{--fs:15px}
-    .n-news, .n-prophecy{width:min(370px,calc(100vw - 44px))}
+    .n-news{width:min(370px,calc(100vw - 44px))}
+    .n-prophecy{width:min(320px,calc(100vw - 58px))}  /* narrower: leaves room to grow at the end */
     .n-news .rubric{margin:7px 0 0 12px}
     .n-news .box{padding:5px 12px 10px}
     .n-news .ntext{max-height:7.44em}
-    .n-prophecy .box{padding:12px 16px 14px}
+    .n-prophecy .box{padding:6px 8px 8px}
     .globe{width:112px; height:75px}
     .cable .flow{stroke-width:5}
     #ring{font-size:15px}
@@ -473,8 +479,8 @@ function bodyTick(t){
   /* sink whatever passes under the windows */
   for(const id of ['news','prophecy']){
     const el=$(id); if(!el.offsetWidth || getComputedStyle(el).visibility==='hidden') continue;
-    const rx=el.offsetWidth*.72, ry=el.offsetHeight*.85;
-    g.setTransform(d*rx,0,0,d*ry,(el.offsetLeft+el.offsetWidth/2)*d,(el.offsetTop+el.offsetHeight/2)*d);
+    const r=el.getBoundingClientRect(), rx=r.width*.72, ry=r.height*.85;
+    g.setTransform(d*rx,0,0,d*ry,(r.left+r.width/2)*d,(r.top+r.height/2)*d);
     const rg=g.createRadialGradient(0,0,0,0,0,1.25);
     rg.addColorStop(0,'rgba(0,0,0,.75)'); rg.addColorStop(.65,'rgba(0,0,0,.55)'); rg.addColorStop(1,'rgba(0,0,0,0)');
     g.fillStyle=rg; g.fillRect(-1.3,-1.3,2.6,2.6);
@@ -501,16 +507,40 @@ function layoutHead(maxH){
   document.documentElement.style.setProperty('--hh',h+'px'); $('oracle').style.top=y+'px';
 }
 
-/* the windows themselves barely drift; the text stays level and the thread follows */
+/* the news barely drifts; the prophecy floats more freely, and at the end of a scene rides over the news */
 let sway={news:{x:0,y:0},prophecy:{x:0,y:0}};
+const GROW=4300, LINGER=1100;             // the finale: growing, then a short stay on top
+let finale=null;                          // {t0,dx,dy,k} while the dream is swallowing the news
+/* where to go: centred on the news, as large as the screen allows */
+function aimFinale(){
+  const P=$('prophecy'), N=$('news'), vw=innerWidth, vh=innerHeight, w=P.offsetWidth, h=P.offsetHeight;
+  const pad=parseFloat(getComputedStyle(P.querySelector('.box')).paddingLeft); // the empty margin may leave the screen
+  const k=Math.max(1,Math.min(1.75,(vw-24)/(w-2*pad),(vh-28)/h));
+  const fit=(c,half,max)=>2*half>max-16? max/2 : Math.max(half+8,Math.min(max-half-8,c));
+  finale.k=k;
+  finale.dx=fit(N.offsetLeft+N.offsetWidth/2, (w-2*pad)*k/2, vw)-(P.offsetLeft+w/2);
+  finale.dy=fit(N.offsetTop+N.offsetHeight/2, h*k/2, vh)-(P.offsetTop+h/2);
+}
+function startFinale(){ if(calm) return; finale={t0:performance.now()}; aimFinale(); }
+function endFinale(){
+  finale=null;
+  const P=$('prophecy'); P.style.scale=''; P.style.removeProperty('--haze');
+  $('news').style.filter=''; $('cable').style.opacity='';
+}
 function silkTick(t){
   if(calm) return;
-  const amp=isNarrow()?.5:1;
-  [['news',0],['prophecy',2.6]].forEach(([id,ph])=>{
-    const s=sway[id];
-    s.x=amp*2*Math.sin(t/4700+ph); s.y=amp*3*Math.sin(t/3900+ph*1.7);
-    $(id).style.translate=`${s.x.toFixed(2)}px ${s.y.toFixed(2)}px`;
-  });
+  const amp=isNarrow()?.5:1, P=$('prophecy'), N=$('news');
+  let e=0;
+  if(finale){ const q=Math.max(0,Math.min(1,(t-finale.t0)/GROW)); e=q*q*(3-2*q);
+    P.style.scale=(1+(finale.k-1)*e).toFixed(4); P.style.setProperty('--haze',e.toFixed(3));
+    N.style.filter=`brightness(${(1-.78*e).toFixed(3)})`;
+    $('cable').style.opacity=Math.max(0,1-e*2.5).toFixed(3); }
+  sway.news.x=amp*2*Math.sin(t/4700); sway.news.y=amp*3*Math.sin(t/3900);
+  const float=amp*(1-.6*e);
+  sway.prophecy.x=float*(5*Math.sin(t/2300)+2*Math.sin(t/1270+1))+(finale?finale.dx*e:0);
+  sway.prophecy.y=float*(4.5*Math.sin(t/1850+2)+1.5*Math.sin(t/970))+(finale?finale.dy*e:0);
+  [['news',N],['prophecy',P]].forEach(([id,el])=>{ el.style.translate=`${sway[id].x.toFixed(2)}px ${sway[id].y.toFixed(2)}px`; });
+  P.style.rotate=(float*.65*Math.sin(t/2900)).toFixed(3)+'deg';
   drawCable();
 }
 
@@ -540,9 +570,9 @@ function placeWindows(keep){
     layoutHead(vh-nh-ph-over-40);
     const top=headPos.h+10, slack=Math.max(0,vh-10-top-nh-ph-over-18);
     const newsFirst=keep&&spot? spot.newsFirst : !(spot&&spot.newsFirst);
-    const a=rand(0,slack*.6), b=rand(0,slack-a);
+    const b=rand(0,Math.min(8,slack)), a=rand(0,slack-b);
     const nx=rand(8,vw-nw-8), px=rand(8,vw-pw-8); let ny,py;
-    if(newsFirst){ ny=top+over+a; py=ny+nh+18+b; } else { py=top+a; ny=py+ph+18+over+b; }
+    if(newsFirst){ ny=top+over+a; py=ny+nh+12+b; } else { py=top+a; ny=py+ph+8+over+b; }
     ny=Math.min(ny,vh-nh-6); py=Math.min(py,vh-ph-6);
     applySpot({newsFirst, n:{x:nx,y:ny,w:nw,h:nh}, p:{x:px,y:py,w:pw,h:ph},
       g:{x:nx+nw-gw-rand(0,nw*.12), y:ny-over, w:gw, h:gh}});
@@ -551,7 +581,7 @@ function placeWindows(keep){
   layoutHead();
   const m=18, hw=headPos.h*1.45+36, face={x:vw/2-hw/2, y:0, w:hw, h:headPos.h+26};
   const inside=r=>r.x>=m && r.y>=m && r.x+r.w<=vw-m && r.y+r.h<=vh-m-8;
-  const valid=s=>[s.n,s.g,s.p].every(r=>inside(r)&&!hits(r,face,0)) && !hits(s.n,s.p,44) && !hits(s.g,s.p,16) && !crosses(s);
+  const valid=s=>[s.n,s.g,s.p].every(r=>inside(r)&&!hits(r,face,0)) && !hits(s.n,s.p,20) && !hits(s.g,s.p,16) && !crosses(s);
   function crosses(s){ // keep the globe out of the thread's way
     const ax=s.n.x+s.n.w/2, ay=s.n.y+s.n.h/2, bx=s.p.x+s.p.w/2, by=s.p.y+s.p.h/2, g={x:s.g.x+40,y:s.g.y+20,w:s.g.w-80,h:s.g.h-40};
     for(let k=1;k<20;k++){ const x=ax+(bx-ax)*k/20, y=ay+(by-ay)*k/20; if(x>g.x&&x<g.x+g.w&&y>g.y&&y<g.y+g.h) return true; }
@@ -562,10 +592,17 @@ function placeWindows(keep){
     x: side===0? n.x-gw+14 : side===1? n.x+nw-14 : side===2? n.x+nw-gw : n.x,
     y: side<2? n.y-gh*.3+rand(0,Math.max(0,nh-gh*.4)) : n.y-gh+10});
   const moved=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  /* the prophecy always stands right next to the story: beside its text, or just under / over it */
+  const textY=$('news-text').offsetTop+$('news-text').offsetHeight/2;          // from the top of the news window
+  const beside=(n,side)=>{ const gap=rand(26,46);
+    return {w:pw, h:ph,
+      x: side===0? n.x+nw+gap : side===1? n.x-pw-gap : n.x+rand(-pw*.15,nw-pw*.85),
+      y: side<2? Math.max(m,Math.min(vh-m-8-ph, n.y+textY-ph/2+rand(-30,30))) : side===2? n.y+nh+gap : n.y-ph-gap}; };
   let best=null, bs=-1; const fresh=[], need=Math.min(vw,vh)*.3;
   for(let i=0;i<2500 && fresh.length<30;i++){
     const n={x:rand(m,vw-nw-m), y:rand(m,vh-nh-m), w:nw, h:nh};
-    const s={n, g:globeAt(n,Math.floor(Math.random()*4)), p:{x:rand(m,vw-pw-m), y:rand(m,vh-ph-m), w:pw, h:ph}};
+    /* sides first; under or over only when the screen leaves no room beside */
+    const s={n, g:globeAt(n,Math.floor(Math.random()*4)), p:beside(n,i<1500? Math.floor(Math.random()*2) : 2+Math.floor(Math.random()*2))};
     if(!valid(s)) continue;
     const sc=spot? Math.min(moved(s.n,spot.n),moved(s.p,spot.p)) : need;
     if(sc>=need) fresh.push(s);
@@ -573,10 +610,11 @@ function placeWindows(keep){
   }
   if(fresh.length) return applySpot(fresh[Math.floor(Math.random()*fresh.length)]);
   if(best) return applySpot(best);
-  /* small windows: two columns, swapping sides */
-  const left=!(spot&&spot.n.x<vw/2), y=Math.max(m,Math.min(vh-Math.max(nh,ph)-m, face.h));
-  const n={x:left?m:vw-nw-m, y:Math.max(y,gh), w:nw, h:nh};
-  applySpot({n, g:globeAt(n,2), p:{x:left?vw-pw-m:m, y, w:pw, h:ph}});
+  /* small windows: a tight pair in the middle, swapping sides */
+  const left=!(spot&&spot.n.x+nw/2<vw/2), y=Math.max(m,Math.min(vh-Math.max(nh,ph)-m, face.h));
+  const gap=Math.max(20,Math.min(36,vw-nw-pw-2*m)), x0=Math.max(m,(vw-nw-pw-gap)/2);
+  const n={x:left?x0:x0+pw+gap, y:Math.max(y,gh), w:nw, h:nh};
+  applySpot({n, g:globeAt(n,2), p:{x:left?x0+nw+gap:x0, y:n.y, w:pw, h:ph}});
 }
 /* the circled word and the single seam: word -> gap under its line -> margin of the news island -> prophecy */
 let hitEl=null;
@@ -615,7 +653,7 @@ function pickHit(){
     if(el.offsetTop+el.offsetHeight>b.clientHeight) b.scrollTop=(Math.floor(el.offsetTop/lh)-1)*lh; }
   return el;
 }
-addEventListener('resize',()=>{ fitScene(); placeWindows(true); drawCable(); });
+addEventListener('resize',()=>{ fitScene(); placeWindows(true); if(finale) aimFinale(); drawCable(); });
 
 /* ===================== reveal ===================== */
 function highlight(text, stems){ return text.replace(/[A-Za-z]+/g, w=> stems.includes(stem(w))? `<span class="hit">${w}</span>` : w); }
@@ -700,6 +738,7 @@ function reveal(item,m){
   // the old scene dissolves as a copy; the live nodes reset to opacity 0 underneath
   const P=$('prophecy'), card=$('news'), cable=$('cable');
   const lag=leaveGhosts()? 1400 : 0;
+  endFinale();   // after the copy was taken: the old dream fades out large, the live one starts small
   P.classList.remove('open'); P.classList.add('wait'); cable.setAttribute('class','cable'); card.classList.remove('on');
   card.style.setProperty('--in-delay',lag+'ms');
   // 1) the news island with its source and time
@@ -726,7 +765,10 @@ function reveal(item,m){
   // 5) hold long enough to read both (by word count), then cross-fade into the next one
   const words=($('news-title').textContent+' '+$('news-text').textContent+' '+P.querySelector('.ptext').textContent).trim().split(/\s+/).length;
   const hold=Math.max(18000,Math.min(34000,words*360));
-  later(nextProphecy,lag+4100+2400+hold);
+  // 6) the dream grows and rides over the news; only then the next scene
+  const end=lag+4100+2400+hold;
+  later(startFinale,end);
+  later(nextProphecy,end+(calm?0:GROW+LINGER));
 }
 
 /* ===================== scan loop ===================== */
