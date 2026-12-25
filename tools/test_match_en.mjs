@@ -38,15 +38,27 @@ const DICT=JSON.parse(fs.readFileSync(new URL('../src/sonnik_en.json',import.met
 const NEWS=JSON.parse(fs.readFileSync(new URL('../src/news_en_fallback.json',import.meta.url)));
 const INDEX=new Map();
 DICT.forEach((e,idx)=>{const words=tok(e.w).filter(x=>x.length>=3&&!STOP.has(x));const stems=[...new Set(words.map(stem))].filter(s=>s.length>=3);e._stems=stems;const all=tok(e.w);e._phrase=all.length>1&&stems.length===1?all.map(stem).join(' '):'';stems.forEach(s=>{if(!INDEX.has(s))INDEX.set(s,[]);INDEX.get(s).push(idx);});});
-function match(item){const toks=tok(item.title+' '+item.text).filter(x=>x.length>=3&&!STOP.has(x));const ns=new Set(toks.map(stem));const cand=new Map();const seq=' '+tok(item.title+' . '+item.text).map(stem).join(' ')+' ';ns.forEach(s=>{const a=INDEX.get(s);if(a)a.forEach(i=>cand.set(i,(cand.get(i)||0)+1));});let best=null,bs=-1;cand.forEach((cnt,idx)=>{const e=DICT[idx];const need=e._stems.length;const full=cnt>=need;if(need>1&&!full)return;if(e._phrase&&!seq.includes(' '+e._phrase+' '))return;const len=e._phrase?e._stems[0].length:e.w.length;let sc=(full?1000:0)+(need>1?400:0)+len*3;if(sc>bs){bs=sc;best=e;}});return best;}
+// headline first, body only when the headline has nothing (mirror of match/matchIn in index_en.html)
+function match(item){for(const src of ['title','text']){const e=matchIn(item[src]||'');if(e)return{w:e.w,_stems:e._stems,src};}return null;}
+function matchIn(str){const toks=tok(str).filter(x=>x.length>=3&&!STOP.has(x));const ns=new Set(toks.map(stem));const cand=new Map();const seq=' '+tok(str).map(stem).join(' ')+' ';ns.forEach(s=>{const a=INDEX.get(s);if(a)a.forEach(i=>cand.set(i,(cand.get(i)||0)+1));});let best=null,bs=-1;cand.forEach((cnt,idx)=>{const e=DICT[idx];const need=e._stems.length;const full=cnt>=need;if(need>1&&!full)return;if(e._phrase&&!seq.includes(' '+e._phrase+' '))return;const len=e._phrase?e._stems[0].length:e.w.length;let sc=(full?1000:0)+(need>1?400:0)+len*3;if(sc>bs){bs=sc;best=e;}});return best;}
 // "years" alone must not reach "New Year"; the written phrase still does
 let phraseBad=0;
 for(const [title,want] of [['A thousand years',false],['Plans for the new year',true]]){ if((match({title,text:''})?.w==='New Year')!==want){ phraseBad++; console.log('PHRASE FAIL',title); } }
-let ok=0;
-for(const it of NEWS){const m=match(it);if(m)ok++;console.log((m?'✓ '+m.w:'✗ —').padEnd(32),'|',it.title.slice(0,46));}
-console.log(`\n${ok}/${NEWS.length} news items matched`);
+// priority: a headline word beats a higher-scoring body word; the body is only a fallback
+let prioBad=0;
+for(const [title,text,w,src] of [
+  ['Snow expected','The observatory reported an earthquake.','Snow','title'],
+  ['Nothing to report','There was an earthquake.','Earthquake','text'],
+  ['Nothing to report','Nothing at all.',null,null],
+]){ const m=match({title,text}); if((m?.w??null)!==w||(m?.src??null)!==src){ prioBad++; console.log('PRIORITY FAIL',title,'|',text,'->',m?.w,m?.src); } }
+let ok=0, fromTitle=0;
+for(const it of NEWS){const m=match(it);if(m){ok++;if(m.src==='title')fromTitle++;
+  // the source must be honest: a body match only when the headline has nothing, and the word is in that field
+  if((m.src==='text'&&matchIn(it.title))||!tok(it[m.src]).some(x=>m._stems.includes(stem(x)))){prioBad++;console.log('SOURCE FAIL',it.title);}}
+  console.log((m?'✓ '+m.w:'✗ —').padEnd(32),(m?m.src:'-').padEnd(6),'|',it.title.slice(0,46));}
+console.log(`\n${ok}/${NEWS.length} news items matched: ${fromTitle} from the headline, ${ok-fromTitle} from the body`);
 const pct=ok/NEWS.length*100;
 const chk=[['snake','snakes'],['dog','dogs'],['flood','floods'],['storm','storms'],['flood','flooding'],['dream','dreams']];
 let bad=0;for(const [a,b] of chk){if(stem(a)!==stem(b)){bad++;console.log('STEM MISMATCH',a,b,stem(a),stem(b));}}
 console.log('stem pairs ok:',chk.length-bad+'/'+chk.length,'| match rate',pct.toFixed(0)+'%');
-process.exit(pct>=85&&!bad&&!phraseBad?0:1);
+process.exit(pct>=90&&fromTitle>NEWS.length/2&&!bad&&!phraseBad&&!prioBad?0:1);
