@@ -6,16 +6,17 @@
 <title>ORACLE — Dream Book × News Feed</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Oswald:wght@500;700&family=Roboto+Condensed:wght@400;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:wght@500;600&family=IBM+Plex+Mono:wght@400;600&family=Oswald:wght@500;700&family=Roboto+Condensed:wght@400;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
 <style>
   /* ===== black void, drifting UV fragments of different bodies, hairline windows ===== */
   :root{
     --bg:#000; --white:#eafcff; --gold:#ffd84a; --cyan:#35e6ff; --dim:#7f8fbf;
     --mono:'IBM Plex Mono','Space Mono',ui-monospace,'DejaVu Sans Mono',monospace;
-    --fs:18px; /* one size for news and prophecy */
+    --fs:18px; /* the news: broadcast size */
+    --pfs:36px; /* the prophecy: much larger (fitScene sets it) */
     --head:'Oswald','Roboto Condensed','Arial Narrow','DejaVu Sans Condensed',sans-serif;
     --cond:'Roboto Condensed','Arial Narrow','DejaVu Sans Condensed',sans-serif;
-    --serif:'Source Serif 4',Georgia,'DejaVu Serif',serif;
+    --serif:'Cormorant','Cormorant Garamond','EB Garamond',Georgia,serif; /* the dream book only */
     --hh:360px;
   }
   *{box-sizing:border-box; margin:0; padding:0}
@@ -41,7 +42,7 @@
   #ring{position:absolute; left:-20px; width:40px; top:calc(var(--hh) * .42); text-align:center;
     font-size:18px; line-height:22px; color:var(--cyan); text-shadow:0 0 8px rgba(53,230,255,.6)}
 
-  /* ---- one thread: circled word in the news -> prophecy (.cable so a fading copy keeps the look) ---- */
+  /* ---- one thread: the found word in the news -> the same word, large, in the prophecy (.cable so a fading copy keeps the look) ---- */
   .cable{position:absolute; inset:0; width:100%; height:100%; z-index:33; pointer-events:none; opacity:0}
   .cable.on{opacity:1}
   .cable path{fill:none; stroke:var(--gold); stroke-linejoin:round}
@@ -49,9 +50,7 @@
   .cable .line{stroke-width:1.6}
   /* a fat dashed stroke reads as cross stitches of a UV seam */
   .cable .flow{stroke-width:6; stroke-dasharray:1.5 12.5; opacity:0; transition:opacity .4s; animation:cflow 1.4s linear infinite}
-  .cable .glow, .cable .line, .cable .oval{stroke-dasharray:1 1; stroke-dashoffset:1}
-  .cable .oval{stroke-width:2.2; filter:drop-shadow(0 0 4px rgba(255,216,74,.7))}
-  .cable.ringed .oval{stroke-dashoffset:0; transition:stroke-dashoffset .6s ease-in-out}
+  .cable .glow, .cable .line{stroke-dasharray:1 1; stroke-dashoffset:1}
   .cable.linked .glow, .cable.linked .line{stroke-dashoffset:0; transition:stroke-dashoffset .55s ease-in-out}
   .cable.linked .flow{opacity:.65; transition-delay:.5s}
   .cable circle, .cable rect{opacity:0; transition:opacity .25s .5s}
@@ -87,19 +86,26 @@
   .globe{position:absolute; width:250px; height:166px; pointer-events:none}
 
   /* dream book: no window at all, a calm serif straight on the black, slowly afloat (silkTick) */
-  .n-prophecy{width:min(440px,31vw); z-index:30; opacity:1; border:0; background:none;
-    font-family:var(--serif); transition:opacity 2.4s ease;
-    text-shadow:0 0 3px #000, 0 0 8px #000, 0 0 18px rgba(128,150,255,.45)}
-  /* an edgeless dark haze keeps it readable; it thickens as the dream swallows the news */
+  .n-prophecy{width:min(540px,38vw); z-index:30; opacity:1; border:0; background:none; text-align:center;
+    font-family:var(--serif); transition:opacity .6s ease;
+    text-shadow:0 0 2px #000, 0 0 9px #000, 0 0 18px rgba(128,150,255,.3);   /* a lighter halo keeps the hairlines sharp */
+    font-kerning:normal; font-variant-ligatures:common-ligatures discretionary-ligatures; font-variant-numeric:lining-nums}
+  /* an edgeless dark haze keeps it readable */
   .n-prophecy::before{content:''; position:absolute; inset:-14% -12%; z-index:-1; pointer-events:none;
-    opacity:calc(.7 + .3 * var(--haze,0));
+    opacity:.7;
     background:radial-gradient(closest-side, rgba(0,0,0,.92) 45%, rgba(0,0,0,.7) 72%, transparent)}
   .n-prophecy.wait{opacity:0; visibility:hidden; transition:none}
-  .n-prophecy .box{padding:8px 12px 10px; line-height:1.32}
-  .n-prophecy .pfx, .n-prophecy .ptail{font-size:var(--fs); line-height:1.32}
-  .n-prophecy .pfx{font-weight:600; color:#fff}
-  .n-prophecy .ptail{color:#cfe4ff}
-  .n-prophecy .ptail .kw{display:inline-block; margin:0 3px; color:var(--gold); font-weight:600}
+  .n-prophecy .box{padding:8px 12px 10px; font-size:var(--pfs); line-height:1.14}
+  .n-prophecy .pfx, .n-prophecy .ptail{font-size:var(--pfs); line-height:1.14}
+  .n-prophecy .pfx, .n-prophecy .ptail .art{font-weight:500; color:#fff; text-transform:uppercase; letter-spacing:.035em; font-size:calc(var(--pfs) * .84)}
+  .n-prophecy .ptail{font-weight:500; color:#dcebff; letter-spacing:.008em}
+  /* the anchor: the found word, alone on its own line; it arrives first, the phrase gathers round it */
+  .n-prophecy .ptail .kw{display:table; margin:.04em auto .08em; font-size:2.45em; line-height:1; white-space:nowrap; text-transform:uppercase; letter-spacing:.015em;
+    color:var(--gold); font-weight:500; opacity:0; transition:opacity .7s ease}
+  .n-prophecy.open .ptail .kw{opacity:1}
+  /* every other word holds its place unseen, then fades in by turn (--d set per word) */
+  .n-prophecy .w{opacity:0}
+  .n-prophecy.say .w{opacity:1; transition:opacity .42s ease var(--d,0s)}
 
   #sndhint{position:fixed; right:12px; bottom:9px; z-index:45; font:11px var(--mono); letter-spacing:.08em; color:var(--dim);
     pointer-events:none; transition:opacity 1s}
@@ -114,18 +120,20 @@
   #veil{display:none}
 
   @media(max-width:760px){
-    :root{--fs:15px}
+    :root{--fs:15px; --pfs:25px}
     .n-news{width:min(370px,calc(100vw - 44px))}
-    .n-prophecy{width:min(320px,calc(100vw - 58px))}  /* narrower: leaves room to grow at the end */
+    .n-prophecy{width:min(360px,calc(100vw - 32px))}
     .n-news .rubric{margin:7px 0 0 12px}
     .n-news .box{padding:5px 12px 10px}
-    .n-news .ntext{max-height:7.44em}
+    .n-news .ntext{max-height:calc(var(--nl,6) * 1.24em)}  /* fewer lines on short phones */
     .n-prophecy .box{padding:6px 8px 8px}
+    .n-prophecy .ptail .kw{font-size:2.1em}
     .globe{width:112px; height:75px}
     .cable .flow{stroke-width:5}
     #ring{font-size:15px}
   }
-  @media(prefers-reduced-motion:reduce){ .cable .flow{animation:none} }
+  @media(prefers-reduced-motion:reduce){ .cable .flow{animation:none}
+    .n-prophecy.say .w, .n-prophecy .ptail .kw{transition:none} }
 </style>
 </head>
 <body>
@@ -136,7 +144,6 @@
   <svg id="cable" class="cable" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs><filter id="cbblur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs>
     <path class="glow" id="cb-glow" pathLength="1" d=""/><path class="line" id="cb-line" pathLength="1" d=""/><path class="flow" id="cb-flow" d=""/>
-    <path class="oval" id="cb-ring" pathLength="1" d=""/>
     <circle class="nd-o" id="cb-b" r="7" cx="-50" cy="-50"/><rect class="nd-i" id="cb-bi" width="6" height="6" x="-50" y="-50"/>
   </svg>
 
@@ -353,11 +360,6 @@ function pulseTick(t){
   const lit=hitEl&&hitEl.classList.contains('lit');
   [lit?hitEl:null, document.querySelector('#ptail .kw')].forEach(el=>{ if(!el) return;
     el.style.scale=swell(el).toFixed(3); el.style.textShadow=glow; });
-  const ring=$('cb-ring');
-  if(lit){ const sc=swell(hitEl), r=hitEl.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
-    ring.setAttribute('transform',`translate(${x} ${y}) scale(${sc.toFixed(3)}) translate(${-x} ${-y})`);
-    ring.style.opacity=(.7+.3*k).toFixed(2);
-  } else { ring.removeAttribute('transform'); ring.style.opacity=''; }
 }
 /* ===================== newsroom globe: keyed backdrop (assets/globe.png), turning earth, orbits ===================== */
 const GLOBE_IMG=new Image(); GLOBE_IMG.src='assets/globe.png';
@@ -507,51 +509,46 @@ function layoutHead(maxH){
   document.documentElement.style.setProperty('--hh',h+'px'); $('oracle').style.top=y+'px';
 }
 
-/* the news barely drifts; the prophecy floats more freely, and at the end of a scene rides over the news */
+/* the news barely drifts; the prophecy floats more freely */
 let sway={news:{x:0,y:0},prophecy:{x:0,y:0}};
-const GROW=4300, LINGER=1100;             // the finale: growing, then a short stay on top
-let finale=null;                          // {t0,dx,dy,k} while the dream is swallowing the news
-/* where to go: centred on the news, as large as the screen allows */
-function aimFinale(){
-  const P=$('prophecy'), N=$('news'), vw=innerWidth, vh=innerHeight, w=P.offsetWidth, h=P.offsetHeight;
-  const pad=parseFloat(getComputedStyle(P.querySelector('.box')).paddingLeft); // the empty margin may leave the screen
-  const k=Math.max(1,Math.min(1.75,(vw-24)/(w-2*pad),(vh-28)/h));
-  const fit=(c,half,max)=>2*half>max-16? max/2 : Math.max(half+8,Math.min(max-half-8,c));
-  finale.k=k;
-  finale.dx=fit(N.offsetLeft+N.offsetWidth/2, (w-2*pad)*k/2, vw)-(P.offsetLeft+w/2);
-  finale.dy=fit(N.offsetTop+N.offsetHeight/2, h*k/2, vh)-(P.offsetTop+h/2);
-}
-function startFinale(){ if(calm) return; finale={t0:performance.now()}; aimFinale(); }
-function endFinale(){
-  finale=null;
-  const P=$('prophecy'); P.style.scale=''; P.style.removeProperty('--haze');
-  $('news').style.filter=''; $('cable').style.opacity='';
-}
 function silkTick(t){
   if(calm) return;
   const amp=isNarrow()?.5:1, P=$('prophecy'), N=$('news');
-  let e=0;
-  if(finale){ const q=Math.max(0,Math.min(1,(t-finale.t0)/GROW)); e=q*q*(3-2*q);
-    P.style.scale=(1+(finale.k-1)*e).toFixed(4); P.style.setProperty('--haze',e.toFixed(3));
-    N.style.filter=`brightness(${(1-.78*e).toFixed(3)})`;
-    $('cable').style.opacity=Math.max(0,1-e*2.5).toFixed(3); }
   sway.news.x=amp*2*Math.sin(t/4700); sway.news.y=amp*3*Math.sin(t/3900);
-  const float=amp*(1-.6*e);
-  sway.prophecy.x=float*(5*Math.sin(t/2300)+2*Math.sin(t/1270+1))+(finale?finale.dx*e:0);
-  sway.prophecy.y=float*(4.5*Math.sin(t/1850+2)+1.5*Math.sin(t/970))+(finale?finale.dy*e:0);
+  sway.prophecy.x=amp*(5*Math.sin(t/2300)+2*Math.sin(t/1270+1));
+  sway.prophecy.y=amp*(4.5*Math.sin(t/1850+2)+1.5*Math.sin(t/970));
   [['news',N],['prophecy',P]].forEach(([id,el])=>{ el.style.translate=`${sway[id].x.toFixed(2)}px ${sway[id].y.toFixed(2)}px`; });
-  P.style.rotate=(float*.65*Math.sin(t/2900)).toFixed(3)+'deg';
+  P.style.rotate=(amp*.65*Math.sin(t/2900)).toFixed(3)+'deg';
   drawCable();
 }
 
 /* ===================== window layout: instant "cut" teleport + one thread from the circled word ===================== */
 const isNarrow=()=>innerWidth<=760;
-/* shrink the ONE shared type size (news and prophecy alike) until both nodes fit */
+/* a long anchor word is narrowed so the thread still has room to reach it */
+function fitAnchor(){
+  const P=$('prophecy'), k=P.querySelector('.kw'); if(!k) return;
+  k.style.fontSize=''; const max=P.clientWidth-72;
+  if(k.offsetWidth>max) k.style.fontSize=(parseFloat(getComputedStyle(k).fontSize)*max/k.offsetWidth).toFixed(1)+'px';
+}
+/* prophecy stays large: on phones the news shows fewer lines first, then type shrinks, prophecy before news */
 function fitScene(){
   const R=document.documentElement, P=$('prophecy'), N=$('news');
-  R.style.removeProperty('--fs'); let fs=parseFloat(getComputedStyle(R).getPropertyValue('--fs'));
-  const tooTall=()=>isNarrow()? N.offsetHeight+P.offsetHeight+170>innerHeight : Math.max(N.offsetHeight,P.offsetHeight)+56>innerHeight;
-  while(fs>10 && tooTall()){ fs-=.5; R.style.setProperty('--fs',fs+'px'); }
+  ['--fs','--pfs','--nl'].forEach(v=>R.style.removeProperty(v));
+  let fs=parseFloat(getComputedStyle(R).getPropertyValue('--fs')), nl=6;
+  let pfs=isNarrow()? 25 : Math.max(26,Math.min(36,innerWidth*.025));  // Cormorant runs small: sized up
+  R.style.setProperty('--pfs',pfs+'px'); fitAnchor();
+  if(!isNarrow()) layoutHead();
+  const tooTall=()=>isNarrow()? N.offsetHeight+P.offsetHeight+170>innerHeight
+    : Math.max(N.offsetHeight,P.offsetHeight)+headPos.h+60>innerHeight;       // both stand clear under the face
+  for(let i=0;i<60 && tooTall();i++){
+    if(isNarrow()&&nl>4) R.style.setProperty('--nl',--nl);
+    else if(pfs>fs*1.3) R.style.setProperty('--pfs',(pfs-=.5)+'px');
+    else if(isNarrow()&&nl>2) R.style.setProperty('--nl',--nl);
+    else if(fs>11){ R.style.setProperty('--fs',(fs-=.5)+'px'); R.style.setProperty('--pfs',(pfs=fs*1.3)+'px'); }
+    else if(pfs>13) R.style.setProperty('--pfs',(pfs-=.5)+'px');
+    else break;
+    fitAnchor();
+  }
 }
 /* every new scene both windows move somewhere else; `keep` (resize, fonts) holds them if they still fit */
 let spot=null;
@@ -616,29 +613,31 @@ function placeWindows(keep){
   const n={x:left?x0:x0+pw+gap, y:Math.max(y,gh), w:nw, h:nh};
   applySpot({n, g:globeAt(n,2), p:{x:left?x0+nw+gap:x0, y:n.y, w:pw, h:ph}});
 }
-/* the circled word and the single seam: word -> gap under its line -> margin of the news island -> prophecy */
+/* the found word and the single seam: word -> gap under its line -> margin of the news island -> the large word */
 let hitEl=null;
 function drawCable(){
   if(!hitEl) return;
   const N=$('news'), P=$('prophecy'), w=hitEl.getBoundingClientRect();
   const box=el=>{ const s=sway[el.id], l=el.offsetLeft+s.x, t=el.offsetTop+s.y; return {l,t,r:l+el.offsetWidth,b:t+el.offsetHeight}; };
   const n=box(N), p=box(P), cx=w.left+w.width/2, cy=w.top+w.height/2;
-  const ww=hitEl.offsetWidth, wh=hitEl.offsetHeight, rx=ww/2+3, ry=wh/2+2; // unscaled size: the beat must not shake the thread
-  $('cb-ring').setAttribute('d',`M${cx-rx} ${cy+1} C${cx-rx} ${cy-ry*1.35} ${cx+rx} ${cy-ry*1.35} ${cx+rx} ${cy} C${cx+rx} ${cy+ry*1.35} ${cx-rx} ${cy+ry*1.35} ${cx-rx} ${cy-3}`);
+  const ww=hitEl.offsetWidth, wh=hitEl.offsetHeight, rx=ww/2+3; // unscaled size: the beat must not shake the thread
+  const k_=P.querySelector('.kw'); if(!k_) return;
+  const ky=p.t+k_.offsetTop+k_.offsetHeight*.52, kl=p.l+k_.offsetLeft-16, kr=p.l+k_.offsetLeft+k_.offsetWidth+16;
   const side=p.l>n.r-20? 1 : p.r<n.l+20? -1 : 0;                 // prophecy right, left, below or above
   const d=side||(cx>(n.l+n.r)/2?1:-1);                          // below/above: take the nearer margin
   const gy=cy+wh/2, sx=cx+d*rx*0.55, mx=d>0? n.r-6 : n.l+6; // line gap and side margin
-  let path=`M${sx} ${cy+ry*0.85} Q${sx+d*3} ${gy} ${sx+d*9} ${gy} L${mx-d*6} ${gy}`, end;
+  let path=`M${sx} ${cy+wh*.42} Q${sx+d*3} ${gy} ${sx+d*9} ${gy} L${mx-d*6} ${gy}`, end;
   if(side){
-    end=[side>0?p.l:p.r, Math.max(p.t+24,Math.min(p.b-24,gy))];
-    const k=Math.max(30,Math.abs(end[0]-mx)*0.55);
-    path+=` C${mx+side*k} ${gy} ${end[0]-side*k} ${end[1]} ${end[0]} ${end[1]}`;
+    const ex=side>0?p.l:p.r; end=[side>0?kl:kr, ky];
+    const k=Math.max(30,Math.abs(ex-mx)*0.55);
+    path+=` C${mx+side*k} ${gy} ${ex-side*k} ${ky} ${ex} ${ky} L${end[0]} ${ky}`;   // the anchor's line is empty
   } else {
     const v=(p.t+p.b)/2>cy?1:-1;
     const edge=v>0? Math.max(gy+8,n.b-4) : Math.min(gy-8,n.t+4);
-    end=[Math.max(p.l+30,Math.min(p.r-30,mx)), v>0?p.t:p.b];
-    const k=Math.max(20,Math.abs(end[1]-edge)*0.6);
-    path+=` Q${mx} ${gy} ${mx} ${gy+v*7} L${mx} ${edge} C${mx} ${edge+v*k} ${end[0]} ${end[1]-v*k} ${end[0]} ${end[1]}`;
+    const xo=d>0? Math.min(innerWidth-5,p.r+2) : Math.max(5,p.l-2);                   // round the side, past the words
+    end=[d>0?kr:kl, ky];
+    const k=Math.max(20,Math.abs(ky-edge)*0.45);
+    path+=` Q${mx} ${gy} ${mx} ${gy+v*7} L${mx} ${edge} C${mx} ${edge+v*k} ${xo} ${ky-v*k} ${xo} ${ky-v*12} Q${xo} ${ky} ${xo-d*12} ${ky} L${end[0]} ${ky}`;
   }
   ['cb-glow','cb-line','cb-flow'].forEach(id=>$(id).setAttribute('d',path));
   $('cb-b').setAttribute('cx',end[0]); $('cb-b').setAttribute('cy',end[1]);
@@ -653,7 +652,7 @@ function pickHit(){
     if(el.offsetTop+el.offsetHeight>b.clientHeight) b.scrollTop=(Math.floor(el.offsetTop/lh)-1)*lh; }
   return el;
 }
-addEventListener('resize',()=>{ fitScene(); placeWindows(true); if(finale) aimFinale(); drawCable(); });
+addEventListener('resize',()=>{ fitScene(); if(hitEl) hitEl=pickHit(); placeWindows(true); drawCable(); });
 
 /* ===================== reveal ===================== */
 function highlight(text, stems){ return text.replace(/[A-Za-z]+/g, w=> stems.includes(stem(w))? `<span class="hit">${w}</span>` : w); }
@@ -726,11 +725,28 @@ function leaveGhosts(){
     [g,...g.querySelectorAll('[id]')].forEach(n=>n.removeAttribute('id'));
     const src=el.querySelector('canvas'), dst=g.querySelector('canvas');
     if(src&&dst&&src.width) dst.getContext('2d').drawImage(src,0,0);
+    ['--fs','--pfs','--nl'].forEach(v=>{ const x=document.documentElement.style.getPropertyValue(v)||getComputedStyle(el).getPropertyValue(v); if(x) g.style.setProperty(v,x); });
     g.classList.add('ghost'); g.setAttribute('aria-hidden','true');
     el.parentNode.insertBefore(g,el);
     setTimeout(()=>g.remove(),3500);
   });
   return true;
+}
+/* wrap each word of the phrase (not the anchor) so it can fade in on its own; the text is unchanged */
+function splitWords(P){
+  const pfx=P.querySelector('.pfx'); pfx.textContent=pfx.textContent;
+  [pfx,P.querySelector('.ptail')].forEach(root=>{
+    const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), list=[];
+    while(walk.nextNode()) if(!walk.currentNode.parentElement.classList.contains('kw')) list.push(walk.currentNode);
+    list.forEach(n=>n.replaceWith(...n.textContent.split(/(\s+)/).filter(Boolean).map(t=>{
+      if(!t.trim()) return document.createTextNode(t);
+      const s=document.createElement('span'); s.className='w'; s.textContent=t; return s; })));
+  });
+  // Miller's article ("a", "an") belongs to the opening line, so it is set like it
+  for(let n=P.querySelector('.kw').previousSibling; n; n=n.previousSibling) if(n.classList) n.classList.add('art');
+  const all=P.querySelectorAll('.w'), step=Math.max(55,Math.min(140,2200/all.length));
+  all.forEach((s,i)=>s.style.setProperty('--d',Math.round(i*step)+'ms'));
+  return all.length*step;
 }
 function reveal(item,m){
   const e=m.e;
@@ -738,8 +754,7 @@ function reveal(item,m){
   // the old scene dissolves as a copy; the live nodes reset to opacity 0 underneath
   const P=$('prophecy'), card=$('news'), cable=$('cable');
   const lag=leaveGhosts()? 1400 : 0;
-  endFinale();   // after the copy was taken: the old dream fades out large, the live one starts small
-  P.classList.remove('open'); P.classList.add('wait'); cable.setAttribute('class','cable'); card.classList.remove('on');
+  P.classList.remove('open','say'); P.classList.add('wait'); cable.setAttribute('class','cable'); card.classList.remove('on');
   card.style.setProperty('--in-delay',lag+'ms');
   // 1) the news island with its source and time
   const now=new Date();
@@ -751,24 +766,26 @@ function reveal(item,m){
   // prophecy text is prepared while the window is still closed
   const sj=subjectOf(e);
   $('ptail').innerHTML=` ${sj.art}<span class="kw">${sj.word}</span> — ${shortInterp(e)}`;
+  const gather=splitWords(P);
   hitEl=pickHit(); fitScene(); hitEl=pickHit(); // second pass re-scrolls to the word at the final size
   placeWindows();
   void card.offsetWidth; card.classList.add('on'); drawCable();
   makeSigil(e.w);
-  // 2) circle the trigger word
+  // 2) light the trigger word
   later(()=>{ drawCable(); cable.setAttribute('class','cable on ringed'); if(hitEl) hitEl.classList.add('lit'); },lag+2400);
   // 3) thread from the word
-  later(()=>{ drawCable(); cable.classList.add('linked'); },lag+3400);
-  // 4) the prophecy fades in, whole
-  later(()=>{ P.classList.remove('wait'); P.classList.add('open');
-    if(window.__sfx) __sfx.chime(); },lag+4100);
-  // 5) hold long enough to read both (by word count), then cross-fade into the next one
+  later(()=>{ drawCable(); cable.classList.add('linked'); },lag+3200);
+  // 4) at the end of the thread: the found word alone, large
+  later(()=>{ drawCable(); P.classList.remove('wait'); P.classList.add('open'); if(calm) P.classList.add('say');
+    if(window.__sfx) __sfx.chime(); },lag+3900);
+  // 5) the rest of the prophecy gathers round it, word by word
+  if(!calm) later(()=>P.classList.add('say'),lag+5100);
+  // 6) hold long enough to read both (by word count), then cross-fade into the next one
   const words=($('news-title').textContent+' '+$('news-text').textContent+' '+P.querySelector('.ptext').textContent).trim().split(/\s+/).length;
   const hold=Math.max(18000,Math.min(34000,words*360));
-  // 6) the dream grows and rides over the news; only then the next scene
-  const end=lag+4100+2400+hold;
-  later(startFinale,end);
-  later(nextProphecy,end+(calm?0:GROW+LINGER));
+  // 7) then a plain cross-fade into the next scene
+  const end=lag+(calm?3900:5100+gather+420)+2000+hold;
+  later(nextProphecy,end);
 }
 
 /* ===================== scan loop ===================== */
@@ -863,7 +880,10 @@ function unlock(){
   }catch(e){}
 }
 UNLOCK.forEach(e=>document.addEventListener(e,unlock,true));
-if(document.fonts) document.fonts.ready.then(()=>{ if(!hitEl) return; fitScene(); hitEl=pickHit(); if(hitEl && $('cable').classList.contains('ringed')) hitEl.classList.add('lit'); placeWindows(true); drawCable(); });
+/* a web font that arrives late changes every measure: fit and place again */
+function refit(){ if(!hitEl) return; fitScene(); hitEl=pickHit(); if(hitEl && $('cable').classList.contains('ringed')) hitEl.classList.add('lit'); placeWindows(true); drawCable(); }
+if(document.fonts){ ['500 36px Cormorant','600 36px Cormorant'].forEach(f=>document.fonts.load(f).catch(()=>{}));
+  document.fonts.ready.then(refit); document.fonts.addEventListener('loadingdone',refit); }
 </script>
 </body>
 </html>
