@@ -13,7 +13,7 @@
   @font-face{font-family:'OracleDisplay'; src:url('assets/fonts/cinzel-decorative-latin-400-normal.woff2') format('woff2'); font-weight:400; font-display:swap}
   /* ===== black void, drifting UV fragments of different bodies, hairline windows ===== */
   :root{
-    --bg:#000; --white:#eafcff; --gold:#ffd84a; --cyan:#35e6ff; --dim:#7f8fbf;
+    --bg:#000; --white:#eafcff; --gold:#e9dec0; --cyan:#35e6ff; --dim:#7f8fbf;
     --mono:'IBM Plex Mono','Space Mono',ui-monospace,'DejaVu Sans Mono',monospace;
     --fs:18px; /* the news: broadcast size */
     --pfs:36px; /* the prophecy: much larger (fitScene sets it) */
@@ -70,10 +70,11 @@
   /* news: a broadcast lower third. Always arrives from opacity 0 */
   .n-news{width:min(580px,42vw); z-index:25; opacity:0; visibility:hidden; border:0; background:none; font-family:var(--cond)}
   .n-news::before{content:''; position:absolute; inset:0; z-index:-1; background:rgba(3,9,22,.92); border-bottom:3px solid #1f9be0;
-    transition:background-color .9s; -webkit-mask-image:var(--holes,none); mask-image:var(--holes,none)}
+    transition:background-color .9s; -webkit-mask-image:var(--holes,none); mask-image:var(--holes,none);
+    -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-size:var(--hsize,auto); mask-size:var(--hsize,auto);
+    -webkit-mask-position:var(--hpos,0 0); mask-position:var(--hpos,0 0)}
   /* the end of the story: the window is eaten by holes (rotTick), a while before the prophecy leaves */
   .n-news.rot::before{background-color:#10294e}   /* a lighter panel, so the punctures read as black */
-  .n-news.rot::before, .n-news.rot > *{-webkit-mask-composite:source-in; mask-composite:intersect}
   .n-news.on.rot{transition:none}
   .n-news.on.gone{opacity:0}
   .cable.on.dim{opacity:0; transition:opacity 1.8s ease}
@@ -374,7 +375,7 @@ function fxTick(){
 function pulseTick(t){
   const k=Math.pow(.5-.5*Math.cos(t/1600*Math.PI*2),1.4);       // 0..1, every 1.6 s
   // long words swell less (at most ~4px a side), so they never run into their neighbours
-  const swell=el=>calm?1:1+k*Math.min(.09,8/(el.offsetWidth||1)), glow=`0 0 ${(5+11*k).toFixed(1)}px rgba(255,216,74,${(.35+.6*k).toFixed(2)})`;
+  const swell=el=>calm?1:1+k*Math.min(.09,8/(el.offsetWidth||1)), glow=`0 0 ${(5+11*k).toFixed(1)}px rgba(233,222,192,${(.2+.4*k).toFixed(2)})`;
   const lit=hitEl&&hitEl.classList.contains('lit');
   [lit?hitEl:null, document.querySelector('#ptail .kw')].forEach(el=>{ if(!el) return;
     el.style.scale=swell(el).toFixed(3); el.style.textShadow=glow; });
@@ -530,14 +531,29 @@ function layoutHead(maxH){
 
 /* the news barely drifts; the prophecy floats more freely */
 let sway={news:{x:0,y:0},prophecy:{x:0,y:0}};
+/* now and then the dream book twitches out of focus and snaps back. A one-off animation on the text
+   box, so nothing is left behind and the float of the window goes on underneath */
+let glitchAt=0;
+function glitchTick(t,P){
+  if(!P.classList.contains('open')){ glitchAt=t+2500; return; }
+  if(t<glitchAt) return;
+  glitchAt=t+3500+Math.random()*5500;
+  const box=P.querySelector('.box'); if(!box.animate) return;
+  const b=parseFloat(getComputedStyle(box).fontSize)*.15, j=()=>((Math.random()-.5)*7).toFixed(1)+'px';
+  const at=(offset,k,move)=>({offset, filter:`blur(${(b*k).toFixed(1)}px)`, translate:move? `${j()} ${j()}` : '0px 0px'});
+  box.animate([at(0,0), at(.18,1,1), at(.4,.9,1), at(.52,.1), at(.7,.7,1), at(1,0)], {duration:170+Math.random()*180});
+}
 function silkTick(t){
   if(calm) return;
   const amp=isNarrow()?.5:1, P=$('prophecy'), N=$('news');
-  sway.news.x=amp*2*Math.sin(t/4700); sway.news.y=amp*3*Math.sin(t/3900);
+  sway.news.x=amp*(4*Math.sin(t/3100+2.4)+1.5*Math.sin(t/1700));
+  sway.news.y=amp*(5*Math.sin(t/2600+4)+1.2*Math.sin(t/1130));
   sway.prophecy.x=amp*(5*Math.sin(t/2300)+2*Math.sin(t/1270+1));
   sway.prophecy.y=amp*(4.5*Math.sin(t/1850+2)+1.5*Math.sin(t/970));
   [['news',N],['prophecy',P]].forEach(([id,el])=>{ el.style.translate=`${sway[id].x.toFixed(2)}px ${sway[id].y.toFixed(2)}px`; });
   P.style.rotate=(amp*.65*Math.sin(t/2900)).toFixed(3)+'deg';
+  N.style.rotate=(amp*.35*Math.sin(t/3500+1.6)).toFixed(3)+'deg';
+  glitchTick(t,P);
   drawCable();
 }
 
@@ -746,9 +762,18 @@ function meaningOf(s){
   if(!/^(I|God|Christ|Providence)\b/.test(out)) out=out.charAt(0).toLowerCase()+out.slice(1);
   return who+out;
 }
+/* Miller sometimes restarts with our own opening ("If you dream of light, success..."): drop that restart.
+   Only when it sits at the very start, names the headword itself (compared by stems) and ends in a comma,
+   so "if you dream of a harlequin in ..." or "of being in hell" keep their meaning. */
+const RESTART=/^(?:if you dream(?:ed|t)? of|to dream of) (?:(?:a|an|the) )?([^,.;:!?]+),\s*(?:then )?/i;
+function dropRestart(out,head){
+  const m=RESTART.exec(out); if(!m) return out;
+  const key=t=>tok(t).map(stem).join(' '), said=key(m[1]);
+  return head.split(/\s+or\s+/i).some(h=>key(h)===said)? out.slice(m[0].length) : out;
+}
 function shortInterp(e){
   const list=sentences(e.t), i=mainSentence(e,list);
-  let out=meaningOf(list[i]);
+  let out=dropRestart(meaningOf(list[i]),e.w);
   if(out.length>240){ const head=out.slice(0,220), k=Math.max(head.lastIndexOf(';'),head.lastIndexOf(',')); out=head.slice(0,k>80?k:head.lastIndexOf(' '))+'…'; }
   // one more sentence if it continues the thought; a new "To dream..." case or "See Water." does not
   const next=list[i+1];
@@ -795,7 +820,6 @@ function splitWords(P){
 function reveal(item,m){
   const e=m.e;
   timers.forEach(clearTimeout); timers=[];
-  hush();   // the voice never carries over into the next scene
   // the old scene dissolves as a copy; the live nodes reset to opacity 0 underneath
   const P=$('prophecy'), card=$('news'), cable=$('cable');
   const lag=leaveGhosts()? 1400 : 0;
@@ -821,58 +845,122 @@ function reveal(item,m){
   // 3) thread from the word
   later(()=>{ drawCable(); cable.classList.add('linked'); },lag+3200);
   // 4) at the end of the thread: the found word alone, large
-  later(()=>{ drawCable(); P.classList.remove('wait'); P.classList.add('open'); if(calm){ P.classList.add('say'); speak(); }
+  later(()=>{ drawCable(); P.classList.remove('wait'); P.classList.add('open'); if(calm) P.classList.add('say');
     if(window.__sfx) __sfx.chime(); },lag+3900);
   // 5) the rest of the prophecy gathers round it, word by word
-  if(!calm) later(()=>{ P.classList.add('say'); speak(); },lag+5100);   // the voice runs beside the scene, never holds it
+  if(!calm) later(()=>P.classList.add('say'),lag+5100);
   // 6) hold long enough to read both (by word count), then cross-fade into the next one
   const words=($('news-title').textContent+' '+$('news-text').textContent+' '+P.querySelector('.ptext').textContent).trim().split(/\s+/).length;
   const hold=Math.max(18000,Math.min(34000,words*360));
   // 7) then a plain cross-fade into the next scene
   const end=lag+(calm?3900:5100+gather+420)+2000+hold;
-  sceneEnd=performance.now()+end;
+  if(!calm) later(rotPrep,end-ROT_LEAD-ROT_MS-700);   // bake the mask ahead of time
   later(rotStart,end-ROT_LEAD-ROT_MS);           // the news falls apart first, the prophecy lingers
   later(nextProphecy,end);
 }
 
-/* ===================== the story rots: punctures open in the news window and swallow it =====================
-   One field of holes in the window's own coordinates; every layer (panel, header, text, globe) gets the
-   same holes as intersected radial-gradient masks. rotReset() clears everything before the next scene. */
-let rot=null;
+/* ===================== the story rots: a few living pores open in the news window and eat it =====================
+   One alpha mask in the window's own coordinates, shared by every layer (panel, header, text, globe).
+   All its frames are baked beforehand, small, into one atlas (rotPrep); while it plays only
+   mask-position moves, and the upscaling softens the edges. rotReset() clears it before the next scene. */
+let rot=null, rotUrl='';
 const ROT_MS=3200, ROT_LEAD=2000;       // gone this long before the prophecy starts to leave
+const ROT_PX=3, ROT_N=64, ROT_COLS=8;   // screen px per mask px; frames; atlas columns
 const rotLayers=()=>[...$('news').querySelectorAll(':scope > .globe, :scope > .nh, :scope > .rubric, :scope > .box')];
 function rotReset(){
   rot=null; const N=$('news');
-  N.classList.remove('rot','gone'); N.style.removeProperty('--holes'); N.style.opacity='';
-  rotLayers().forEach(el=>{ el.style.webkitMaskImage=''; el.style.maskImage=''; });
+  N.classList.remove('rot','gone'); N.style.opacity='';
+  ['--holes','--hsize','--hpos'].forEach(v=>N.style.removeProperty(v));
+  rotLayers().forEach(el=>['Image','Repeat','Size','Position'].forEach(k=>{ el.style['webkitMask'+k]=''; el.style['mask'+k]=''; }));
+}
+/* smooth value noise, 0..1 */
+function rotNoise(seed){
+  const h=(x,y)=>{ let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041)|0;
+    n=Math.imul(n^(n>>>13),1274126177); return ((n^(n>>>16))>>>0)/4294967296; };
+  return (x,y)=>{ const i=Math.floor(x), j=Math.floor(y); let u=x-i, v=y-j; u=u*u*(3-2*u); v=v*v*(3-2*v);
+    const a=h(i,j), b=h(i+1,j), c=h(i,j+1), d=h(i+1,j+1);
+    return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v; };
+}
+/* for every mask pixel: how far the rot has to reach before it gets there (in screen px) */
+function rotField(W,H,x0,y0,N,G){
+  const [wx,wy,fine,vein]=[1,2,3,4].map(()=>rotNoise(Math.random()*1e9|0));
+  const nw=N.offsetWidth, nh=N.offsetHeight, gx=G.offsetLeft+G.offsetWidth/2, gy=G.offsetTop+G.offsetHeight/2;
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  /* few pores: a handful along the window, one on the globe; each stretched, turned and lobed */
+  const count=nw>460?4:3, pores=[];
+  for(let i=0;i<count;i++) pores.push({x:(i+rnd(.25,.75))*nw/count, y:nh*(i%2?rnd(.55,.9):rnd(.1,.45))});
+  pores.push({x:gx+rnd(-.2,.2)*G.offsetWidth, y:gy+rnd(-.2,.2)*G.offsetHeight});
+  pores.forEach(o=>{ const t=rnd(0,Math.PI); o.c=Math.cos(t); o.s=Math.sin(t); o.k=rnd(1.1,1.45);
+    o.l1=rnd(0,6.28); o.l2=rnd(0,6.28); o.n=Math.random()<.5?2:3; o.late=rnd(0,16); });
+  const f=new Float32Array(W*H), soft=22, seen=[];
+  for(let j=0;j<H;j++) for(let i=0;i<W;i++){
+    const X=x0+(i+.5)*ROT_PX, Y=y0+(j+.5)*ROT_PX;
+    // bend the space itself, so no outline stays geometric
+    const u=X+(wx(X/46,Y/46)-.5)*46+(wx(X/19,Y/19)-.5)*16, v=Y+(wy(X/46,Y/46)-.5)*46+(wy(X/19,Y/19)-.5)*16;
+    let sum=0;
+    for(const o of pores){
+      const dx=u-o.x, dy=v-o.y, a=(dx*o.c+dy*o.s)/o.k, b=(dy*o.c-dx*o.s)*o.k, th=Math.atan2(b,a);
+      const d=Math.hypot(a,b)*(1+.27*Math.sin(o.n*th+o.l1)+.15*Math.sin((o.n+3)*th+o.l2))+o.late;
+      sum+=Math.exp(-d/soft);                       // smooth minimum: neighbours fuse through necks
+    }
+    const ridge=1-Math.abs(2*vein(u/34,v/34)-1);    // strands of membrane hold out longer
+    const d=-soft*Math.log(sum)+Math.pow(ridge,7)*24+(fine(X/9,Y/9)-.5)*13;
+    f[j*W+i]=d;
+    const onWindow=X>0&&X<nw&&Y>0&&Y<nh, onGlobe=Math.hypot((X-gx)/G.offsetWidth,(Y-gy)/G.offsetHeight)<.36;
+    if(onWindow||onGlobe) seen.push(d);
+  }
+  return {f,seen:Float32Array.from(seen).sort()};   // sorted: how much is eaten at each reach
+}
+/* baked in slices, so the float of the windows does not stall */
+async function rotPrep(){
+  const N=$('news'), G=$('globe'), job=rot={ready:false, t0:0, k:-1};
+  const x0=Math.min(0,G.offsetLeft)-ROT_PX, y0=Math.min(0,G.offsetTop)-ROT_PX;
+  const x1=Math.max(N.offsetWidth,G.offsetLeft+G.offsetWidth)+ROT_PX, y1=Math.max(N.offsetHeight,G.offsetTop+G.offsetHeight)+ROT_PX;
+  const W=Math.ceil((x1-x0)/ROT_PX), H=Math.ceil((y1-y0)/ROT_PX), {f,seen}=rotField(W,H,x0,y0,N,G);
+  const breathe=()=>new Promise(r=>setTimeout(r,0));
+  const c=mkCanvas(W*ROT_COLS,H*Math.ceil(ROT_N/ROT_COLS)), g=c.getContext('2d'), im=g.createImageData(W,H), px=im.data;
+  const FEATHER=12;                                // half width of the blurred rim, screen px
+  for(let k=0;k<ROT_N;k++){
+    if(k%16===0){ await breathe(); if(rot!==job) return; }   // the scene may have moved on
+    const e=Math.pow(k/(ROT_N-1),1.35), R=seen[Math.floor(e*(seen.length-1))]+FEATHER*(2*e-1);
+    for(let i=0;i<W*H;i++){
+      let a=k? (f[i]-R+FEATHER)/(2*FEATHER) : 1; a=a<0?0:a>1?1:a;
+      px[i*4+3]=a*a*(3-2*a)*255;
+    }
+    g.putImageData(im,(k%ROT_COLS)*W,Math.floor(k/ROT_COLS)*H);
+  }
+  await breathe(); if(rot!==job) return;
+  // encoded at once: toBlob waits for idle time, which a running scene may not give before the rot begins
+  const bin=atob(c.toDataURL().split(',')[1]), bytes=Uint8Array.from(bin,ch=>ch.charCodeAt(0));
+  if(rotUrl) URL.revokeObjectURL(rotUrl);
+  const url=rotUrl=URL.createObjectURL(new Blob([bytes],{type:'image/png'})), img=new Image(); img.src=url;
+  Object.assign(job,{url, x0, y0, W:W*ROT_PX, H:H*ROT_PX, size:`${c.width*ROT_PX}px ${c.height*ROT_PX}px`});
+  img.decode().catch(()=>{}).then(()=>{
+    if(rot!==job) return;                          // the scene has moved on
+    job.ready=true; rotPaint(0);                   // frame 0 is whole: the image is in place before it shows
+  });
+}
+function rotPaint(k){
+  const N=$('news'), fx=(k%ROT_COLS)*rot.W-rot.x0, fy=Math.floor(k/ROT_COLS)*rot.H-rot.y0;
+  const at=(ox,oy)=>`${-(fx+ox)}px ${-(fy+oy)}px`, url=`url("${rot.url}")`;
+  N.style.setProperty('--holes',url); N.style.setProperty('--hsize',rot.size); N.style.setProperty('--hpos',at(0,0));
+  rotLayers().forEach(el=>{ const st=el.style;
+    if(!st.maskImage && !st.webkitMaskImage){ st.webkitMaskImage=st.maskImage=url;
+      st.webkitMaskRepeat=st.maskRepeat='no-repeat'; st.webkitMaskSize=st.maskSize=rot.size; }
+    st.webkitMaskPosition=st.maskPosition=at(el.offsetLeft,el.offsetTop); });
+  rot.k=k;
 }
 function rotStart(){
-  const N=$('news'), G=$('globe');
+  const N=$('news');
   $('cable').classList.add('dim');                    // the thread loses its root with the text
   if(calm){ N.style.transition='opacity 2s ease'; N.classList.add('gone'); return; }
-  const x0=Math.min(0,G.offsetLeft), y0=Math.min(0,G.offsetTop);
-  const x1=Math.max(N.offsetWidth,G.offsetLeft+G.offsetWidth), y1=Math.max(N.offsetHeight,G.offsetTop+G.offsetHeight);
-  const cell=Math.max(40,Math.sqrt((x1-x0)*(y1-y0)/70)), holes=[];
-  for(let y=y0+cell/2;y<y1+cell/2;y+=cell) for(let x=x0+cell/2;x<x1+cell/2;x+=cell)
-    holes.push({x:x+(Math.random()-.5)*cell*.6, y:y+(Math.random()-.5)*cell*.6, r:cell*(1+Math.random()*.25),
-      a:.8+Math.random()*.4, from:Math.random()*.45});
-  N.classList.add('rot'); rot={t0:performance.now(), last:0, holes};
+  if(!rot) rotPrep();
+  N.classList.add('rot'); rot.t0=performance.now();
 }
 function rotTick(t){
-  if(!rot || t-rot.last<32) return; rot.last=t;
+  if(!rot || !rot.t0) return;
   const N=$('news'), p=Math.max(0,Math.min(1,(t-rot.t0)/ROT_MS));
-  const mask=(el,ox,oy)=>{
-    const w=el.offsetWidth, h=el.offsetHeight, out=[];
-    for(const o of rot.holes){
-      const q=(p-o.from)/(1-o.from); if(q<=0) continue;
-      const r=2.5+(o.r-2.5)*Math.pow(Math.min(1,q),2.2), rx=r*o.a, ry=r/o.a, x=o.x-ox, y=o.y-oy;
-      if(x+rx<0||y+ry<0||x-rx>w||y-ry>h) continue;
-      out.push(`radial-gradient(${rx.toFixed(1)}px ${ry.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px,transparent 94%,#000 100%)`);
-    }
-    return out.join(',')||'none';
-  };
-  N.style.setProperty('--holes',mask(N,0,0));
-  rotLayers().forEach(el=>{ const m=mask(el,el.offsetLeft,el.offsetTop); el.style.webkitMaskImage=m; el.style.maskImage=m; });
+  if(rot.ready){ const k=Math.round(p*(ROT_N-1)); if(k!==rot.k) rotPaint(k); }
   if(p>.82) N.style.opacity=((1-p)/.18).toFixed(3);          // the last crumbs
   if(p>=1){ N.classList.add('gone'); N.style.opacity=''; rot=null; }
 }
@@ -937,47 +1025,6 @@ function initAudio(){
   return {ac,pop,chime};
 }
 
-/* ===================== the voice: the dream book only, soft and slow, under the drone =====================
-   Web Speech API, fire-and-forget: no timer of the scene ever waits for it. It follows the Web Audio
-   state (silent until the unlocking gesture, silent when the context is not running). */
-const TTS=('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window)? window.speechSynthesis : null;
-const VOICE={rate:.78, pitch:.8, volume:.42};
-// soft-sounding English voices by name, best first; which of them exist depends on the device
-const SOFT=[/serena/i,/moira/i,/sonia/i,/libby/i,/google uk english female/i,/samantha/i,/karen/i,/tessa/i,/fiona/i,/aria|jenny/i,/hazel|susan|zira/i,/female/i];
-let voice=null, sceneEnd=0, primed=false, spoken=[];
-function pickVoice(){
-  try{
-    const en=TTS.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));
-    let found=null;
-    for(const re of SOFT){ found=en.find(v=>re.test(v.name)); if(found) break; }
-    voice=found||en.find(v=>v.default)||en.find(v=>/en[-_]GB/i.test(v.lang))||en[0]||null;
-  }catch(e){}
-}
-// the list arrives late in some browsers
-if(TTS){ pickVoice(); if(TTS.addEventListener) TTS.addEventListener('voiceschanged',pickVoice); }
-function hush(){ spoken=[]; if(TTS) try{ TTS.cancel(); }catch(e){} }
-/* some browsers (iOS Safari) let speech start later only if the first speak() came from a gesture */
-function primeVoice(){
-  if(!TTS||primed) return; primed=true;
-  try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; TTS.speak(u); }catch(e){}
-}
-function speak(){
-  if(!TTS || !window.__sfx || __sfx.ac.state!=='running') return;
-  try{
-    const el=$('prophecy').querySelector('.ptext'); if(!el) return;
-    const said=el.textContent.replace(/\s+/g,' ').replace(/ \u2014 /g,', ').trim();
-    hush(); if(!voice) pickVoice();
-    // sentence by sentence: some remote voices break off in one long utterance
-    spoken=(said.match(/[^.;!?\u2026]+[.;!?\u2026]*/g)||[said]).map(s=>s.trim()).filter(Boolean).map(s=>{
-      const u=new SpeechSynthesisUtterance(s);
-      u.lang=voice? voice.lang : 'en-GB'; if(voice) u.voice=voice;
-      u.rate=VOICE.rate; u.pitch=VOICE.pitch; u.volume=VOICE.volume;
-      TTS.speak(u); return u;            // kept in the array so they are not collected mid-speech
-    });
-  }catch(e){}
-}
-addEventListener('pagehide',hush);
-
 /* ===================== boot ===================== */
 async function load(){
   DICT=await (await fetch('sonnik_en.json')).json(); buildIndex();
@@ -1000,14 +1047,10 @@ let greeted=false;
 function soundState(){
   const on=!!window.__sfx && __sfx.ac.state==='running';
   $('sndhint').classList.toggle('off',on);
-  if(!on) hush();
-  if(on && !greeted){ greeted=true; __sfx.chime();
-    // unlocked while a prophecy is already on screen: read it, if there is still time for it
-    if($('prophecy').classList.contains('say') && sceneEnd-performance.now()>10000) speak(); }
+  if(on && !greeted){ greeted=true; __sfx.chime(); }
 }
-function unlock(ev){
+function unlock(){
   try{
-    if(ev && /^(click|touchend|pointerup|keydown|mousedown)$/.test(ev.type)) primeVoice();
     if(!window.__sfx){ if(navigator.audioSession) navigator.audioSession.type='playback';
       window.__sfx=initAudio(); if(!window.__sfx) return; __sfx.ac.onstatechange=soundState; }
     if(__sfx.ac.state!=='running') __sfx.ac.resume().then(soundState,()=>{}); else soundState();
