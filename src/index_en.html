@@ -126,13 +126,13 @@
     white-space:nowrap; text-transform:capitalize; color:#e5e1d5; position:relative; opacity:0; filter:blur(.16em);
     transition:opacity .5s ease, filter .8s ease}
   .n-prophecy.open .ptail .kw{opacity:1; filter:none}
-  /* liquid chrome: the letters are drawn once per scene (chromeWord); the real text stays in the DOM, unseen */
+  /* dark polished silver: the letters are drawn once per scene (chromeWord); the real text stays in the DOM, unseen */
   .kw .kt{position:absolute; left:0; top:0; opacity:0; pointer-events:none}
   .kw.chrome::before, .kw.chrome::after{content:''; position:absolute; inset:calc(-1 * var(--cpad)); pointer-events:none}
   .kw.chrome::before{background:var(--chrome) 0 0/100% 100% no-repeat}
   /* one slow gleam crossing the metal, clipped to the letters */
-  .kw.chrome::after{background:linear-gradient(104deg, transparent 42%, #fff 50%, transparent 58%) 130% 0/320% 100% no-repeat;
-    -webkit-mask:var(--chrome) 0 0/100% 100% no-repeat; mask:var(--chrome) 0 0/100% 100% no-repeat; mix-blend-mode:soft-light;
+  .kw.chrome::after{background:linear-gradient(104deg, transparent 22%, rgba(255,255,255,.5) 50%, transparent 78%) 130% 0/320% 100% no-repeat;
+    -webkit-mask:var(--glint) 0 0/100% 100% no-repeat; mask:var(--glint) 0 0/100% 100% no-repeat; mix-blend-mode:soft-light;
     animation:gleam 7s ease-in-out infinite}
   @keyframes gleam{0%,20%{background-position:130% 0} 70%,100%{background-position:-30% 0}}
   /* every other word holds its place unseen, then diffuses into focus by turn (--d set per word) */
@@ -752,11 +752,11 @@ function placeWindows(keep){
   applySpot({k,u,v,left,d:left?-1:1, n, g:{x:left?n.x:n.x+nw-gw, y:Math.max(0,n.y-gh+10), w:gw, h:gh},
     p:{x:left?x0+nw+gap:x0, y, w:pw, h:ph}});
 }
-/* ===================== the anchor word: blackletter in dark liquid chrome ===================== */
-/* The skeleton is Grenze Gotisch 600 (SIL OFL, assets/fonts/), in Title case, with nothing added to it: it has to
-   read at a glance. The letters are only a mask; the metal is computed from the distance to the edge
-   (chiselled ridge, mirrored room, black horizon, white lip) */
-const BLACK="'OracleBlack'", CSIDE=.14, TALL=1.04, SLIM=1, MINOR=/^(and|or|of|for|the|in|on|a|an)$/;
+/* ===================== the anchor word: blackletter in dark polished silver ===================== */
+/* The skeleton is Grenze Gotisch 600 (SIL OFL, assets/fonts/), in Title case, so it reads at a glance. A few
+   hair-thin thorns are added at its ends (addThorns). The letters are only a mask; the metal is computed from
+   the height in the line (long soft bands) and the distance to the edge (a narrow chamfer) */
+const BLACK="'OracleBlack'", CSIDE=.14, TALL=1.12, SLIM=.93, MINOR=/^(and|or|of|for|the|in|on|a|an)$/;
 const glyphText=t=>t.replace(/\u2212/g,'-').toLowerCase().split(/([ -])/).map((s,i)=>i&&MINOR.test(s)?s:s.charAt(0).toUpperCase()+s.slice(1)).join('');
 const blackScale=()=>isNarrow()?1.25:1.16;          // drawn size against the box's own font size
 const measure=mkCanvas(8,8).getContext('2d');
@@ -767,12 +767,76 @@ function sizeAnchor(k){
   if(!s){ s=document.createElement('span'); s.className='kt'; s.textContent=k.textContent; k.textContent=''; k.appendChild(s); }
   k.style.width=anchorEm(s.textContent).toFixed(3)+'em';
 }
-/* what the metal mirrors, dark silver: mostly steel and black, narrow white softboxes. One period, read round and round */
-const ENV=(()=>{ const P=[[0,.3],[.08,.62],[.15,.2],[.27,.12],[.33,.02],[.39,.03],[.425,1],[.47,.8],[.53,.3],[.64,.46],[.715,.98],[.755,.55],[.81,.07],[.87,.05],[.93,.42],[1,.3]];
-  const a=new Float32Array(1024); for(let i=0,j=1;i<1024;i++){ const t=i/1024; while(P[j][0]<t) j++;
-    const [x0,y0]=P[j-1], [x1,y1]=P[j]; let u=(t-x0)/(x1-x0); u=u*u*(3-2*u); a[i]=y0+(y1-y0)*u; } return a; })();
-const env=s=>ENV[((s%1)+1)*1024&1023];
+/* what the face of the metal mirrors, top of the capitals (0) to the baseline (1): two long, soft swells
+   of light in a mostly dark room */
+const FACE=[[-.4,.3],[-.05,.6],[.2,.36],[.43,.13],[.55,.28],[.69,.68],[.83,.34],[.96,.14],[1.12,.3],[1.45,.2]];
 const smooth=(a,b,x)=>{ const t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
+function faceAt(y){
+  let j=1; while(j<FACE.length-1 && FACE[j][0]<y) j++;
+  const [x0,y0]=FACE[j-1], [x1,y1]=FACE[j];
+  return y0+(y1-y0)*smooth(x0,x1,y);
+}
+/* a hair-thin stroke along a cubic curve, full at the root and running out to a needle point */
+function hair(g,p,w){
+  const L=[], R=[], N=36;
+  for(let i=0;i<=N;i++){
+    const t=i/N, u=1-t;
+    const at=k=>u*u*u*p[0][k]+3*u*u*t*p[1][k]+3*u*t*t*p[2][k]+t*t*t*p[3][k];
+    const dv=k=>3*u*u*(p[1][k]-p[0][k])+6*u*t*(p[2][k]-p[1][k])+3*t*t*(p[3][k]-p[2][k]);
+    const x=at(0), y=at(1), dx=dv(0), dy=dv(1), l=Math.hypot(dx,dy)||1;
+    /* a slight swell past the middle, as a pen leaves it */
+    const h=w/2*(Math.pow(u,.8)+.35*Math.sin(Math.PI*t));
+    L.push([x-dy/l*h,y+dx/l*h]); R.push([x+dy/l*h,y-dx/l*h]);
+  }
+  g.beginPath(); L.concat(R.reverse()).forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); g.fill();
+}
+/* a thorn: concave flanks, rooted at (x,y) on a stem, its point at (x+dx,y+dy) */
+function thorn(g,x,y,dx,dy,h){
+  g.beginPath(); g.moveTo(x,y-h);
+  g.quadraticCurveTo(x+dx*.12,y-h*.08,x+dx,y+dy);
+  g.quadraticCurveTo(x+dx*.12,y+h*.3,x,y+h);
+  g.closePath(); g.fill();
+}
+/* sparing ornament, hung on what the font actually drew: two curls on the capital, one tail on the last letter,
+   a thorn at mid-stem on both outer sides, a small barb on at most two inner ascenders */
+function addThorns(g,W,H,em,base,asc,text,x0){
+  const a=g.getImageData(0,0,W,H).data, on=(x,y)=>a[(y*W+x)*4+3]>160;
+  const at=i=>x0+g.measureText(text.slice(0,i)).width*SLIM;
+  /* the ink of glyph i that scores highest; returns a point a little inside the stroke */
+  const find=(i,score,yMin=base-asc*1.15,yMax=base+em*.05)=>{
+    let best=null, top=-1e9;
+    const left=Math.max(1,at(i)-em*.03|0), right=Math.min(W-1,at(i+1)+em*.03);
+    for(let y=Math.max(1,yMin|0);y<Math.min(H-1,yMax);y++) for(let x=left;x<right;x++)
+      if(on(x,y)){ const v=score(x,y); if(v>top){ top=v; best=[x,y]; } }
+    return best;
+  };
+  const curl=(p,pts)=>{ if(!p) return;
+    const q=pts.map(([dx,dy])=>[p[0]+dx*em, Math.min(base+em*.25,p[1]+dy*em)]);
+    hair(g,q,em*.028);
+  };
+  const last=text.length-1;
+  /* the capital: a curl from its shoulder and one from its foot */
+  const tl=find(0,(x,y)=>-x-y*.8), bl=find(0,(x,y)=>y-x*.9);
+  curl(tl,[[.025,.015],[-.09,-.13],[-.29,-.07],[-.21,.07]]);
+  curl(bl,[[.025,-.015],[-.08,.15],[-.3,.12],[-.26,-.075]]);
+  if(tl) hair(g,[[tl[0]-em*.11,tl[1]-em*.072],[tl[0]-em*.165,tl[1]-em*.09],[tl[0]-em*.19,tl[1]-em*.125],[tl[0]-em*.165,tl[1]-em*.19]],em*.017);
+  /* the last letter: a tail that lifts away from its foot */
+  const br=find(last,(x,y)=>x+y*.9);
+  curl(br,[[-.02,-.015],[.08,.13],[.24,.09],[.22,-.1]]);
+  /* mid-stem thorns, only where the outer side really has a stem there */
+  const mid=base-asc*.36;
+  [[0,-1],[last,1]].forEach(([i,d])=>{
+    const edge=find(i,x=>d*x), p=find(i,x=>d*x,mid,mid+2);
+    if(!p||!edge||Math.abs(edge[0]-p[0])>em*.09) return;
+    thorn(g,p[0]-d*em*.012,p[1],d*em*.125,-em*.04,em*.036);
+  });
+  /* barbs on ascenders */
+  const tall=[...text].map((c,i)=>i>0&&/[bdfhklt]/.test(c)?i:-1).filter(i=>i>0);
+  new Set([tall[0],tall[tall.length-1]].filter(i=>i!==undefined)).forEach(i=>{
+    const p=find(i,(x,y)=>-y-x*.05); if(!p) return;
+    hair(g,[[p[0],p[1]+em*.02],[p[0]-em*.004,p[1]-em*.045],[p[0]+em*.025,p[1]-em*.075],[p[0]+em*.066,p[1]-em*.082]],em*.028);
+  });
+}
 /* drawn once per scene and size, then laid under the box as a picture */
 function chromeWord(){
   const k=document.querySelector('#ptail .kw'); if(!k) return;
@@ -787,12 +851,21 @@ function chromeWord(){
   g.setTransform(SLIM,0,0,TALL,x0,base); g.fillText(text,0,0);
   /* a hair of extra weight, so the facets have room */
   g.lineWidth=em*.006; g.lineJoin='miter'; g.strokeText(text,0,0); g.setTransform(1,0,0,1,0,0);
+  addThorns(g,W,H,em,base,asc,text,x0);
   paintMetal(g,W,H,em,base,asc,hashStr(text)%97);
   const o=mkCanvas(Math.round((w+2*pad)*out),Math.round((h+2*pad)*out)), og=o.getContext('2d');
-  og.imageSmoothingQuality='high';
-  og.shadowColor='rgba(0,0,0,.95)'; og.shadowBlur=6*out; og.shadowOffsetY=3*out; og.drawImage(c,0,0,o.width,o.height);
-  og.shadowColor='rgba(195,210,235,.22)'; og.shadowBlur=7*out; og.shadowOffsetY=0; og.drawImage(c,0,0,o.width,o.height);
+  /* depth: a soft shadow thrown down, a shallow dark side, a thin cool halo round the whole */
+  const glint=mkCanvas(o.width,o.height), lg=glint.getContext('2d'), side=mkCanvas(o.width,o.height), sg=side.getContext('2d');
+  lg.imageSmoothingQuality='high'; lg.drawImage(c,0,0,o.width,o.height);
+  sg.drawImage(glint,0,0); sg.globalCompositeOperation='source-in'; sg.fillStyle='#1b1d22'; sg.fillRect(0,0,o.width,o.height);
+  const deep=Math.max(2,Math.round(fs*.035*out)), put=(img,dx,dy)=>og.drawImage(img,dx,dy);
+  og.shadowColor='rgba(0,0,0,.9)'; og.shadowBlur=9*out; og.shadowOffsetX=3*out; og.shadowOffsetY=6*out; put(side,deep*.6,deep);
+  og.shadowColor='rgba(185,195,215,.2)'; og.shadowBlur=8*out; og.shadowOffsetX=og.shadowOffsetY=0; put(side,0,0);
+  og.shadowColor='transparent';
+  for(let i=deep;i>0;i--) put(side,i*.6,i);
+  put(glint,0,0);
   k.style.setProperty('--chrome',`url("${o.toDataURL()}")`); k.style.setProperty('--cpad',pad+'px');
+  k.style.setProperty('--glint',`url("${glint.toDataURL()}")`);   // letters only, for the gleam
   k.classList.add('chrome'); k.dataset.chrome=key;
 }
 /* exact squared distance to the nearest empty pixel (Felzenszwalb & Huttenlocher) */
@@ -816,33 +889,26 @@ function blurred(src,W,H,r){
 }
 function paintMetal(g,W,H,em,base,asc,seed){
   const im=g.getImageData(0,0,W,H), a=im.data, D=distances(a,W,H);
-  const half=em*.05, height=new Float32Array(W*H);
-  for(let i=0;i<W*H;i++) height[i]=Math.min(D[i],half);       // flanks rise to a ridge, wide parts stay flat on top
-  const Z=blurred(height,W,H,Math.max(1,Math.round(em*.006)));
-  const lip=Math.max(1.6,em*.011);
+  const bevel=Math.max(2.5,em*.036), lip=Math.max(1.3,em*.009), height=new Float32Array(W*H);
+  for(let i=0;i<W*H;i++) height[i]=Math.min(D[i],bevel*1.4);
+  const Z=blurred(height,W,H,Math.max(1,Math.round(em*.01)));
   for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){
     const i=y*W+x, o=i*4; if(!a[o+3]) continue;
-    const gx=(Z[i+1]-Z[i-1])/2, gy=(Z[i+W]-Z[i-W])/2, m=Math.min(1,Math.hypot(gx,gy)*1.5);
-    const gl=Math.hypot(gx,gy)||1, nx=-gx/gl*m, ny=-gy/gl*m;        // outward normal of the flank
+    const gx=Z[i+1]-Z[i-1], gy=Z[i+W]-Z[i-W], gl=Math.hypot(gx,gy)||1;
+    const lit=(gx*.55+gy*.83)/gl;                                   // light from the upper left
     const Y=(y-(base-asc))/asc, X=x/em, d=D[i];
-    /* the room: the horizon runs across the whole word and ripples; each flank turns it */
-    const ripple=.035*Math.sin(X*3.1+seed);
-    let lum=env(Y*.56+ripple+nx*.12+ny*.17+.13);
-    /* the broad bright band across the waist of the word, black under it */
-    lum+=.5*Math.exp(-Math.pow((Y-.5-ripple)/.11,2))-.22*Math.exp(-Math.pow((Y-.76-ripple)/.08,2));
-    const lit=-nx*.55-ny*.83;                                        // light from the upper left
-    lum*=1+lit*.45;
-    /* the ridge: a thin bright crease where the two flanks meet */
-    if(m<.45 && d>lip*1.5 && d<half*1.25) lum+=(1-m/.45)*.38*(.65+.35*Math.sin(Y*4+X*2+seed));
-    /* white lip on the lit edge, black groove behind it */
-    if(d<lip*2.6 && d>=lip && half>lip*2) lum*=.45;
-    if(d<lip) lum=lit>.15? .72+.28*lit : lit<-.25? .08+.3*Math.max(0,Math.sin(Y*9+X*4)) : .42;
-    /* hairlines have no flanks: keep them silver enough to read */
-    if(D[i]<lip*1.4 && D[i-1]<lip*1.4 && D[i+1]<lip*1.4) lum=Math.max(lum,.45+.3*Math.sin(X*9+Y*5));
-    /* hot spots */
-    lum+=Math.pow(Math.max(0,Math.sin(X*7.7+seed)*Math.sin(Y*5.1+seed*1.7)),8)*Math.max(0,lit)*1.1;
-    lum=Math.max(0,Math.min(1,(lum-.47)*1.18+.43));
-    a[o]=5+lum*238; a[o+1]=7+lum*241; a[o+2]=11+lum*242;
+    /* the face: the bands run the length of the word, swaying slowly */
+    const face=faceAt(Y+.07*Math.sin(X*1.3+seed));
+    /* the chamfer: a lit flank, a near-black one, eased into the face */
+    const flank=lit>0? face*.6+Math.pow(lit,3)*.6+.05 : face*(1+lit*.88)+.015;
+    let lum=face+(flank-face)*(1-smooth(bevel*.82,bevel*1.08,d));
+    /* the outline: one fine edge, bright toward the light, dim but present away from it */
+    const rim=.22+.76*Math.pow(Math.max(0,lit),2)+.16*Math.pow(Math.max(0,-lit),6);
+    lum+=(rim*(.82+.18*face)-lum)*(1-smooth(lip*.6,lip*1.7,d));
+    /* hairlines have no face: a quiet silver that follows the same bands */
+    if(d<lip*1.6 && D[i-1]<lip*1.6 && D[i+1]<lip*1.6 && D[i-W]<lip*1.6 && D[i+W]<lip*1.6) lum=Math.max(lum,.3+.45*face);
+    lum=Math.max(0,Math.min(1,lum));
+    a[o]=3+lum*232; a[o+1]=4+lum*238; a[o+2]=7+lum*245;
   }
   g.putImageData(im,0,0);
 }
