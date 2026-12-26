@@ -920,13 +920,20 @@ function mainSentence(e,list){
     tok(opening(s)).filter(x=>x.length>=3 && !STOP.has(x) && !/^(dream(s|ing)?|see(ing)?|behold|hear)$/.test(x)).every(x=>own.has(stem(x))));
   return Math.max(0,plain);
 }
+/* headwords that are participles or states: "about being called", not "about called".
+   An explicit list (by article title, any case), not a suffix rule: Bed, Seed, Deed are nouns. */
+const BEING=new Set(['called','cheated','crippled','disinherited','frightened','slighted','vexed','naked','nearsighted','one-eyed','drunk','hidden','hurt',
+  'blind','dumb','insane','homesick','idle','merry','feeble','lucky',
+  'poor','lazy','jolly','morose','handsome','independent','insolvent','eloquent']);
 /* the word as the article says it: "an election", "the new year", "passengers" */
 function subjectOf(e){
   const head=e.w.toLowerCase().replace(/\u2212/g,'-'), list=sentences(e.t.replace(/\u2212/g,'-'));
   const word='((?:a |an |the )?)('+head.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+"(?:es|s)?)(?![\\w'-])";
   const m=new RegExp('\\b'+word,'i').exec(opening(list[mainSentence(e,list)])) ||
     new RegExp('\\bto (?:dream|see|hear)(?: and hear)?(?: that you (?:are|see)(?: at| in)?| of seeing| of)? '+word,'i').exec(e.t);
-  return m? {art:m[1].toLowerCase(), word:m[2].toLowerCase()} : {art:'', word:head};
+  const sj=m? {art:m[1].toLowerCase(), word:m[2].toLowerCase()} : {art:'', word:head};
+  if(BEING.has(head)) sj.art='being '; // takes the article's slot in the opening line
+  return sj;
 }
 function meaningOf(s){
   let who='', out=s;
@@ -955,9 +962,15 @@ function meaningOf(s){
    Only when it sits at the very start, names the headword itself (compared by stems) and ends in a comma,
    so "if you dream of a harlequin in ..." or "of being in hell" keep their meaning. */
 const RESTART=/^(?:if you dream(?:ed|t)? of|to dream of) (?:(?:a|an|the) )?([^,.;:!?]+),\s*(?:then )?/i;
+/* For the "being" headwords the restart takes other shapes: "if you dream of being idle,",
+   "if you are vexed in your dreams,", "if you find yourself morose in dreams,". */
+const RESTART_BEING=/^if you (?:dream(?:ed|t)? (?:of being|that you are)|are|find yourself|think you are) ([a-z-]+)(?: of speech)?(?: in (?:(?:your|a) )?dreams?)?,\s*(?:then )?/i;
 function dropRestart(out,head){
+  const key=t=>tok(t).map(stem).join(' ');
+  const b=BEING.has(head.toLowerCase().replace(/\u2212/g,'-'))? RESTART_BEING.exec(out) : null;
+  if(b && key(b[1])===key(head)){ const rest=out.slice(b[0].length); return tok(rest).length>=4? rest : out; } // never leave a stub
   const m=RESTART.exec(out); if(!m) return out;
-  const key=t=>tok(t).map(stem).join(' '), said=key(m[1]);
+  const said=key(m[1]);
   return head.split(/\s+or\s+/i).some(h=>key(h)===said)? out.slice(m[0].length) : out;
 }
 function shortInterp(e){
